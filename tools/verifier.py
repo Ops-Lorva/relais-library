@@ -7,7 +7,8 @@ En attendant `relais-hub check-library <dossier>`, vérifie :
   (Relais, jalon 1), plus version, description et étapes obligatoires,
   aucun champ inconnu, exécutable présent et exécutable ;
 - chaque paramètre déclaré est lu par l'exécutable (RELAIS_PARAM_<ID>, ou
-  RELAIS_<ID>_USER|_PASS|_ENABLE pour un identifiant), et chaque
+  RELAIS_<ID>_USER|_PASS|_ENABLE ou relais_connect <id> pour un
+  identifiant), et chaque
   RELAIS_PARAM_<ID> lu est déclaré ;
 - chaque étape déclarée est annoncée (`@etape N` ou `ok N`) ;
 - `source: script` → l'exécutable répond à --lister ;
@@ -136,7 +137,8 @@ def verifier_manifeste(racine, dossier, fautes):
         return
     for pid, p in declares.items():
         if p.get("type") == "identifiant":
-            lu = re.search(rf"RELAIS_{pid.upper()}_(USER|PASS|ENABLE)\b", code)
+            lu = re.search(rf"RELAIS_{pid.upper()}_(USER|PASS|ENABLE)\b", code) or \
+                re.search(rf"relais_(connect|console_login) {pid}\b", code)
         else:
             lu = re.search(rf"RELAIS_PARAM_{pid.upper()}\b", code)
         if not lu:

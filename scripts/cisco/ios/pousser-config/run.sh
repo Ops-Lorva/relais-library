@@ -1,0 +1,142 @@
+#!/bin/sh
+# Pousser une configuration (Cisco IOS / IOS-XE) : copy tftp:|http: depuis le
+# boîtier vers startup-config ou running-config.
+set -eu
+exec 3>&1
+. "${RELAIS_AIDE:?RELAIS_AIDE absent : bibliothèque d'aide introuvable}"
+
+courante=1
+ok() { echo "@etape $1 ok ${2:-}" >&3; courante=$(($1 + 1)); }
+echec() { echo "@etape $courante ko $*" >&3; echo "$*" >&2; exit 1; }
+vrai() { case ${1:-} in true | 1 | oui | yes | on) return 0 ;; *) return 1 ;; esac; }
+
+# cmd LIGNE [DÉLAI] : envoie une commande, rend la sortie jusqu'à l'invite.
+cmd() {
+	relais_envoyer "$1"
+	relais_attendre_invite '[>#] *$' "${2:-60}" || echec "pas de réponse de l'équipement à « $1 »"
+}
+
+# dialogue LIGNE [OUI_NON] [DÉLAI] : envoie une commande et répond aux
+# questions d'IOS (Entrée pour « […]? » et « [confirm] », jamais pour un
+# effacement ; OUI_NON pour « [yes/no] »), jusqu'à l'invite.
+dialogue() {
+	relais_envoyer "$1"
+	_tout=
+	while :; do
+		_m=$(relais_attendre_invite '(\]\?|\[confirm\]|\[yes/no\]:?|[>#]) *$' "${3:-120}") ||
+			echec "pas de réponse de l'équipement à « $1 »"
+		_tout="$_tout$_m
+"
+		_der=$(printf '%s\n' "$_m" | awk 'NF {l = $0} END {print l}')
+		case $_der in
+		*[Ee]rase*) relais_envoyer n ;;
+		*'[yes/no]'*)
+			[ -n "${2:-}" ] || echec "question inattendue : $_der"
+			relais_envoyer "$2"
+			;;
+		*'[confirm]'* | *']?'*) relais_envoyer "" ;;
+		*) break ;;
+		esac
+	done
+	printf '%s' "$_tout"
+}
+
+# adresse_boitier : adresse du boîtier vue de l'équipement.
+adresse_boitier() {
+	if [ -n "${RELAIS_PARAM_IP_BOITIER:-}" ]; then
+		echo "$RELAIS_PARAM_IP_BOITIER"
+		return
+	fi
+	case $RELAIS_CONNEXION in
+	console:*)
+		_ip=$(cmd "show ip interface brief" |
+			awk '$2 ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/ && $5 == "up" && $6 == "up" {print $2; exit}')
+		[ -n "$_ip" ] || echec "aucune adresse IP active sur l'équipement : copie TFTP/HTTP impossible depuis le boîtier"
+		relais_ip_vers "$_ip"
+		;;
+	*) relais_ip_vers "${RELAIS_CONNEXION#*:}" ;;
+	esac
+}
+
+# 1. Paramètres
+fichier=${RELAIS_PARAM_CONFIG:-}
+cible=${RELAIS_PARAM_CIBLE:-startup-config}
+protocole=${RELAIS_PARAM_PROTOCOLE:-tftp}
+taille=${RELAIS_PARAM_CONFIG_TAILLE:-}
+[ -n "$fichier" ] || echec "aucun fichier de configuration choisi"
+vrai "${RELAIS_PARAM_CONFIRMER:-}" || echec "confirmation absente : cochez la case de confirmation pour envoyer la configuration"
+case $cible in startup-config | running-config) ;; *) echec "destination inconnue : $cible" ;; esac
+case $protocole in tftp | http) ;; *) echec "protocole inconnu : $protocole" ;; esac
+if [ "$cible" = running-config ] && vrai "${RELAIS_PARAM_RECHARGER:-}"; then
+	echec "redémarrer après une fusion dans la running-config perdrait la configuration : enregistrer, ou viser la startup-config"
+fi
+ok 1 "$fichier vers $cible en $protocole"
+
+# 2. Équipement
+relais_connect acces || echec "connexion à l'équipement impossible ($RELAIS_CONNEXION)"
+cmd "terminal length 0" >/dev/null
+ip=$(adresse_boitier)
+hote=$(cmd "show running-config | include ^hostname" | awk '$1 == "hostname" {print $2; exit}')
+hote=${hote:-equipement}
+ok 2 "$hote, boîtier joint en $ip"
+
+# 3. Sauvegarde de la config que l'on va modifier, sur le boîtier (TFTP)
+copie="$hote-$(date +%Y%m%d-%H%M)-${cible%-config}.cfg"
+sortie=$(dialogue "copy $cible tftp://$ip/$copie")
+case $sortie in
+*"bytes copied"*) ;;
+*) echec "sauvegarde de la $cible impossible, rien n'a été envoyé : $(printf '%s\n' "$sortie" | grep -m1 '%' || echo 'pas de confirmation de copie')" ;;
+esac
+ok 3 "$copie"
+
+# 4. Copie
+case $protocole in
+tftp) url="tftp://$ip/$fichier" ;;
+http) url="http://$ip:8069/$fichier" ;;
+esac
+sortie=$(dialogue "copy $url $cible" "" 600)
+printf '%s\n' "$sortie"
+erreur=$(printf '%s\n' "$sortie" | grep -m1 '^%Error' || true)
+[ -z "$erreur" ] || echec "copie refusée : $erreur"
+refus=$(printf '%s\n' "$sortie" | grep -c -e '% Invalid input' -e '% Incomplete command' -e '% Ambiguous command' || true)
+if [ "$refus" -gt 0 ]; then
+	echec "fusion faite en partie : $refus ligne(s) refusée(s) par l'équipement, rien n'est enregistré (voir la sortie)"
+fi
+copies=$(printf '%s\n' "$sortie" | sed -n 's/^\([0-9][0-9]*\) bytes copied.*/\1/p' | head -n1)
+case $sortie in *"bytes copied"* | *"[OK"*) ;; *) echec "copie non confirmée par l'équipement" ;; esac
+if [ -n "$taille" ] && [ -n "$copies" ] && [ "$copies" != "$taille" ]; then
+	echec "copie incomplète : $copies octets reçus, $taille attendus"
+fi
+if [ "$cible" = running-config ]; then
+	ok 4 "fusion dans la running-config ($copies octets) : les lignes absentes du fichier restent en place"
+else
+	ok 4 "startup-config remplacée ($copies octets)"
+fi
+
+# 5. Enregistrement ou redémarrage
+if [ "$cible" = running-config ]; then
+	if vrai "${RELAIS_PARAM_ENREGISTRER:-}"; then
+		sortie=$(cmd "write memory" 120)
+		case $sortie in *"[OK]"*) ;; *) echec "write memory non confirmé" ;; esac
+		ok 5 "configuration enregistrée"
+	else
+		ok 5 "non enregistrée : la running-config sera perdue au prochain redémarrage"
+	fi
+elif vrai "${RELAIS_PARAM_RECHARGER:-}"; then
+	# « Save? » : non, sinon la running-config écraserait la startup-config poussée.
+	relais_envoyer "reload"
+	while :; do
+		_m=$(relais_attendre_invite '(\[yes/no\]:?|\[confirm\]|[>#]) *$' 60) || echec "pas de demande de confirmation du redémarrage"
+		case $_m in
+		*'[yes/no]'*) relais_envoyer "no" ;;
+		*'[confirm]'*)
+			relais_envoyer ""
+			break
+			;;
+		*) echec "redémarrage refusé par l'équipement" ;;
+		esac
+	done
+	ok 5 "redémarrage lancé sur la nouvelle startup-config"
+else
+	ok 5 "pas de redémarrage : la startup-config sera prise au prochain démarrage"
+fi

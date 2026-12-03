@@ -1,0 +1,59 @@
+nom: Pousser une configuration
+description: Envoie un fichier de configuration de la bibliothèque, servi par le boîtier en TFTP ou HTTP, dans la startup-config (remplacée) ou la running-config (fusionnée). Sauvegarde l'ancienne config sur le boîtier avant.
+version: 1.0.0
+public: technicien
+besoin: [equipement]
+parametres:
+  - id: acces
+    type: identifiant
+    libelle: Identifiant de l'équipement
+    requis: true
+  - id: config
+    type: fichier
+    libelle: Configuration à pousser
+    requis: true
+  - id: cible
+    type: choix
+    options: [startup-config, running-config]
+    defaut: startup-config
+    libelle: Destination
+    aide: startup-config est remplacée ; running-config reçoit les lignes en plus (fusion, rien n'est retiré).
+  - id: protocole
+    type: choix
+    options: [tftp, http]
+    defaut: tftp
+    libelle: Protocole de copie
+  - id: confirmer
+    type: case
+    libelle: Je confirme l'envoi de cette configuration sur l'équipement
+    requis: true
+    defaut: false
+  - id: enregistrer
+    type: case
+    libelle: Enregistrer après la fusion (write memory)
+    defaut: false
+    visible_si: cible=running-config
+  - id: recharger
+    type: case
+    libelle: Redémarrer l'équipement sur la nouvelle startup-config
+    defaut: false
+    visible_si: cible=startup-config
+  - id: ip_boitier
+    type: ip
+    libelle: Adresse du boîtier vue de l'équipement
+    aide: Vide = déduite automatiquement (adresse SSH, ou première interface active en console).
+etapes:
+  - Paramètres vérifiés
+  - Équipement joint
+  - Config actuelle sauvegardée
+  - Configuration copiée
+  - Enregistrement ou redémarrage
+duree_max: 15m
+executable: run.sh
+compatibilite: [IOS 12.2 et plus, IOS-XE]
+notes: >-
+  La copie vers running-config est une fusion (copy … running-config) : les
+  lignes absentes du fichier restent en place ; pour un remplacement complet,
+  voir remplacer-config. La copie HTTP demande un client HTTP dans l'IOS
+  (présent depuis IOS 12.2 sur la plupart des plateformes). En console,
+  l'équipement doit déjà avoir une adresse IP active pour joindre le boîtier.
