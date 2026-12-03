@@ -1,0 +1,48 @@
+nom: Mettre à jour en mode INSTALL
+description: Copie une image IOS-XE depuis le boîtier, vérifie l'empreinte, l'installe sur toute la pile (install add file … activate commit), attend le redémarrage et contrôle la version de chaque membre.
+version: 1.0.0
+public: technicien
+besoin: [equipement]
+parametres:
+  - id: acces
+    type: identifiant
+    libelle: Identifiant de l'équipement
+    requis: true
+  - id: image
+    type: fichier
+    libelle: Image IOS-XE (.bin)
+    requis: true
+  - id: protocole
+    type: choix
+    options: [http, tftp]
+    defaut: http
+    libelle: Protocole de copie
+  - id: confirmer
+    type: case
+    libelle: Je confirme — toute la pile va redémarrer
+    requis: true
+    defaut: false
+  - id: ip_boitier
+    type: ip
+    libelle: Adresse du boîtier vue de l'équipement
+    aide: Vide = déduite automatiquement (adresse SSH, ou première interface active en console).
+etapes:
+  - Paramètres vérifiés
+  - Mode INSTALL et plateforme vérifiés
+  - Place en flash vérifiée
+  - Config sauvegardée
+  - Image copiée et vérifiée
+  - Image installée
+  - Redémarrage et retour
+  - Versions contrôlées
+duree_max: 120m
+executable: run.sh
+compatibilite: [Catalyst 9200, 9300, 9400, 9500 en IOS-XE 16.9 et plus, mode INSTALL]
+notes: >-
+  Refusé en mode BUNDLE (voir bundle-vers-install). Le nom de l'image doit
+  commencer comme le logiciel en service (cat9k_iosxe, cat9k_lite_iosxe pour
+  les 9200). Il faut deux fois la taille de l'image libre en flash (l'image
+  et ses paquets). install add … activate commit redémarre toute la pile
+  sans autre question que « [y/n] », et propage l'image aux membres. La
+  version de chaque membre est lue au retour (show version). Penser ensuite
+  à nettoyage-install. Ne met pas à jour le ROMMON.

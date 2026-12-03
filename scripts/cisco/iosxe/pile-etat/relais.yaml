@@ -1,0 +1,51 @@
+nom: État de la pile
+description: Membres de la pile (rôle, priorité, état) et câbles de pile ; change la priorité d'un membre ou le renumérote, sur confirmation.
+version: 1.0.0
+public: technicien
+besoin: [equipement]
+parametres:
+  - id: acces
+    type: identifiant
+    libelle: Identifiant de l'équipement
+    requis: true
+  - id: action
+    type: choix
+    options: [etat, priorite, renumeroter]
+    defaut: etat
+    libelle: Action
+  - id: membre
+    type: nombre
+    min: 1
+    max: 16
+    libelle: Membre concerné
+    visible_si: action!=etat
+  - id: priorite
+    type: nombre
+    min: 1
+    max: 15
+    libelle: Nouvelle priorité
+    visible_si: action=priorite
+  - id: nouveau_numero
+    type: nombre
+    min: 1
+    max: 16
+    libelle: Nouveau numéro
+    visible_si: action=renumeroter
+  - id: confirmer
+    type: case
+    libelle: Je confirme la renumérotation (la config des ports du membre change de numéro)
+    defaut: false
+    visible_si: action=renumeroter
+etapes:
+  - Équipement joint
+  - Pile relevée
+  - Action faite
+duree_max: 5m
+executable: run.sh
+compatibilite: [Catalyst 9200, 9300, 3650, 3850 (IOS-XE) ; Catalyst 3750 (IOS)]
+notes: >-
+  show switch et show switch stack-ports summary (repli sur show switch
+  stack-ports). switch <n> renumber <m> ne prend effet qu'au redémarrage du
+  membre (reload slot <n>) et laisse l'ancienne config des ports en config
+  provisionnée ; switch <n> priority <p> joue à la prochaine élection. Le
+  script ne redémarre rien.

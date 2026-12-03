@@ -1,0 +1,32 @@
+nom: Passer du mode BUNDLE au mode INSTALL
+description: Convertit un Catalyst 9000 démarré sur un .bin (mode BUNDLE) au mode INSTALL, avec l'image déjà en service (install add file … activate commit), puis contrôle le mode au retour.
+version: 1.0.0
+public: technicien
+besoin: [equipement]
+parametres:
+  - id: acces
+    type: identifiant
+    libelle: Identifiant de l'équipement
+    requis: true
+  - id: confirmer
+    type: case
+    libelle: Je confirme — l'équipement (toute la pile) va redémarrer
+    requis: true
+    defaut: false
+etapes:
+  - Paramètres vérifiés
+  - Mode BUNDLE vérifié
+  - Place en flash vérifiée
+  - Config enregistrée
+  - Image installée
+  - Retour en mode INSTALL
+duree_max: 60m
+executable: run.sh
+compatibilite: [Catalyst 9200, 9300, 9400, 9500 en IOS-XE 16.9 et plus]
+notes: >-
+  Réservé aux Catalyst 9000 (logiciel CAT9K…) : les 3650/3850 se convertissent
+  autrement (request platform software package expand). install add file
+  <.bin en service> activate commit développe les paquets et règle le
+  démarrage sur packages.conf. Si l'équipement revient encore en BUNDLE, le
+  script s'arrête : régler boot system flash:packages.conf puis reload à la
+  main. Il faut au moins la taille du .bin libre en flash.
