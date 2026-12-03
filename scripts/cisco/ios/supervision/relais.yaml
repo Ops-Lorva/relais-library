@@ -1,0 +1,63 @@
+nom: Supervision (SNMPv3, syslog, NTP)
+description: SNMPv3 en lecture seule (vue, groupe, utilisateur authentifié et chiffré, station autorisée), syslog, horodatage des journaux, NTP et fuseau horaire.
+version: 1.0.0
+public: technicien
+besoin: [equipement]
+parametres:
+  - id: acces
+    type: identifiant
+    libelle: Identifiant de l'équipement
+    requis: true
+  - id: snmp_utilisateur
+    type: texte
+    libelle: Utilisateur SNMPv3
+    requis: true
+    motif: '^[A-Za-z0-9._-]{1,32}$'
+  - id: snmp_groupe
+    type: texte
+    libelle: Groupe SNMPv3
+    defaut: RELAIS-RO
+    motif: '^[A-Za-z0-9._-]{1,32}$'
+  - id: snmp_auth
+    type: mot_de_passe
+    libelle: Clé d'authentification SNMPv3 (SHA, 8 caractères au moins)
+    requis: true
+  - id: snmp_priv
+    type: mot_de_passe
+    libelle: Clé de chiffrement SNMPv3 (AES 128, 8 caractères au moins)
+    requis: true
+  - id: snmp_station
+    type: ip
+    libelle: Station de supervision autorisée
+    aide: Vide = toute adresse.
+  - id: syslog
+    type: ip
+    libelle: Serveur syslog
+  - id: ntp
+    type: ip
+    libelle: Serveur NTP
+  - id: fuseau
+    type: choix
+    options: [UTC, CET-CEST, WET-WEST]
+    defaut: CET-CEST
+    libelle: Fuseau horaire
+    aide: CET-CEST pour la France et l'Espagne péninsulaire ; WET-WEST pour le Portugal et les Canaries.
+  - id: enregistrer
+    type: case
+    libelle: Enregistrer (write memory)
+    defaut: false
+etapes:
+  - Paramètres vérifiés
+  - SNMPv3
+  - Journaux
+  - Heure
+  - Enregistrement
+duree_max: 5m
+executable: run.sh
+compatibilite: [IOS 12.4 et plus avec image crypto (k9), IOS-XE]
+notes: >-
+  priv aes 128 exige une image avec chiffrement (k9) ; sinon la ligne
+  snmp-server user est refusée. L'utilisateur SNMPv3 n'apparaît pas dans la
+  running-config (c'est normal) mais est bien enregistré par write memory.
+  Heure d'été européenne : clock summer-time … recurring last Sun Mar
+  last Sun Oct. logging host demande IOS 12.4 ou plus.

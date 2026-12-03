@@ -1,0 +1,36 @@
+nom: Relancer le PoE d'un port
+description: Coupe puis rétablit l'alimentation PoE de ports (redémarrer une borne Wi-Fi, un téléphone, une caméra), en remettant le mode PoE d'origine.
+version: 1.0.0
+public: technicien
+besoin: [equipement]
+parametres:
+  - id: acces
+    type: identifiant
+    libelle: Identifiant de l'équipement
+    requis: true
+  - id: ports
+    type: choix
+    source: interfaces
+    filtre: poe
+    multiple: true
+    libelle: Ports à relancer
+    requis: true
+  - id: attente
+    type: nombre
+    min: 2
+    max: 60
+    defaut: 5
+    libelle: Durée de la coupure (secondes)
+etapes:
+  - Équipement joint
+  - Alimentation coupée
+  - Alimentation rétablie
+  - État PoE
+duree_max: 5m
+executable: run.sh
+compatibilite: [Catalyst PoE sous IOS 12.2 et plus, Catalyst IOS-XE]
+notes: >-
+  power inline never puis retour à la ligne power inline lue dans la config
+  du port (auto par défaut, ou static [max]). La config n'est pas
+  enregistrée : elle revient à l'identique. Un port déjà en power inline
+  never est refusé.

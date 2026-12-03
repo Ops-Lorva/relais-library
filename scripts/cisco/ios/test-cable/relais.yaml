@@ -1,0 +1,33 @@
+nom: Test de câble (TDR)
+description: Lance le test TDR d'un port cuivre et explique l'état de chaque paire (bonne, ouverte, court-circuit) avec la distance du défaut.
+version: 1.0.0
+public: technicien
+besoin: [equipement]
+parametres:
+  - id: acces
+    type: identifiant
+    libelle: Identifiant de l'équipement
+    requis: true
+  - id: port
+    type: choix
+    source: interfaces
+    libelle: Port à tester
+    requis: true
+  - id: confirmer
+    type: case
+    libelle: Je confirme — le lien du port peut tomber quelques secondes
+    requis: true
+    defaut: false
+etapes:
+  - Paramètres vérifiés
+  - Test lancé
+  - Résultat
+duree_max: 3m
+executable: run.sh
+compatibilite: [Catalyst 2960, 3560, 3750, 3650, 3850, 9200, 9300 (ports cuivre)]
+notes: >-
+  test cable-diagnostics tdr interface puis show cable-diagnostics tdr
+  interface. Non pris en charge sur les ports SFP et sur certains ports
+  multigigabit. Sur la plupart des plateformes, le lien tombe pendant le
+  test. La distance est indicative (± 4 m environ) ; un port sans rien au
+  bout donne quatre paires ouvertes.

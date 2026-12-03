@@ -1,0 +1,36 @@
+nom: Trouver une adresse MAC
+description: Trouve le port où est branchée une adresse MAC, en suivant les voisins CDP de switch en switch (lecture seule).
+version: 1.0.0
+public: technicien
+besoin: [equipement]
+parametres:
+  - id: acces
+    type: identifiant
+    libelle: Identifiant de l'équipement
+    requis: true
+  - id: mac
+    type: texte
+    libelle: Adresse MAC
+    requis: true
+    motif: '^[0-9A-Fa-f]{2}([:.-]?[0-9A-Fa-f]{2}){5}$|^[0-9A-Fa-f]{4}[.][0-9A-Fa-f]{4}[.][0-9A-Fa-f]{4}$'
+    aide: 00:00:5E:00:53:01, 0000.5e00.5301 ou 00-00-5E-00-53-01.
+  - id: sauts_max
+    type: nombre
+    min: 1
+    max: 20
+    defaut: 6
+    libelle: Nombre maximal de switchs traversés
+etapes:
+  - Adresse vérifiée
+  - Premier switch joint
+  - Port trouvé
+duree_max: 10m
+executable: run.sh
+compatibilite: [Catalyst IOS 12.2(46) et plus, Catalyst IOS-XE]
+notes: >-
+  Aucune modification. Chaque saut ouvre une session SSH depuis le boîtier
+  vers l'adresse CDP du switch voisin, avec le même identifiant : le boîtier
+  doit joindre ces adresses. On ne suit que les voisins qui annoncent la
+  capacité « Switch » ; un téléphone ou une borne arrête la recherche. Sur
+  un agrégat (Po), on suit le premier membre. Repli sur show
+  mac-address-table pour les IOS anciens.

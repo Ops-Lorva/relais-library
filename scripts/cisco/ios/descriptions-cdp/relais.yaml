@@ -1,0 +1,35 @@
+nom: Descriptions depuis CDP et LLDP
+description: Propose pour chaque port la description « voisin:port distant » lue dans CDP (ou LLDP), en aperçu, puis l'applique sur demande.
+version: 1.0.0
+public: technicien
+besoin: [equipement]
+parametres:
+  - id: acces
+    type: identifiant
+    libelle: Identifiant de l'équipement
+    requis: true
+  - id: appliquer
+    type: case
+    libelle: Appliquer (sinon, aperçu seulement)
+    defaut: false
+  - id: ecraser
+    type: case
+    libelle: Remplacer aussi les descriptions existantes
+    defaut: false
+  - id: enregistrer
+    type: case
+    libelle: Enregistrer (write memory)
+    defaut: false
+etapes:
+  - Équipement joint
+  - Voisins lus
+  - Descriptions
+duree_max: 5m
+executable: run.sh
+compatibilite: [IOS 12.2 et plus, IOS-XE]
+notes: >-
+  CDP d'abord (show cdp neighbors detail), LLDP pour les ports sans voisin CDP
+  (show lldp neighbors detail, si LLDP est actif). Le domaine est retiré du
+  nom du voisin et les noms d'interface sont abrégés (Gi, Te…). Les noms
+  annoncés par les voisins sont filtrés (lettres, chiffres, . _ : / -) avant
+  d'entrer dans la config.
