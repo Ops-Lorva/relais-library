@@ -1,0 +1,88 @@
+nom: Routeur — accès Internet de base
+description: WAN en DHCP ou en adresse fixe, LAN, NAT overload, serveur DHCP pour le LAN, DNS, et administration limitée au réseau LAN.
+version: 1.0.0
+public: technicien
+besoin: [equipement]
+parametres:
+  - id: acces
+    type: identifiant
+    libelle: Identifiant de l'équipement
+    requis: true
+  - id: wan
+    type: choix
+    source: interfaces
+    libelle: Interface WAN
+    requis: true
+  - id: wan_mode
+    type: choix
+    options: [dhcp, fixe]
+    defaut: dhcp
+    libelle: Adresse WAN
+  - id: wan_ip
+    type: ip
+    libelle: Adresse WAN
+    visible_si: wan_mode=fixe
+  - id: wan_masque
+    type: ip
+    libelle: Masque WAN
+    visible_si: wan_mode=fixe
+  - id: passerelle
+    type: ip
+    libelle: Passerelle de l'opérateur
+    visible_si: wan_mode=fixe
+  - id: lan
+    type: choix
+    source: interfaces
+    libelle: Interface LAN
+    requis: true
+  - id: lan_ip
+    type: ip
+    libelle: Adresse du routeur sur le LAN
+    requis: true
+  - id: lan_masque
+    type: ip
+    libelle: Masque du LAN
+    requis: true
+    defaut: 255.255.255.0
+  - id: dhcp
+    type: case
+    libelle: Serveur DHCP pour le LAN
+    defaut: true
+  - id: dns1
+    type: ip
+    libelle: Serveur DNS
+    requis: true
+  - id: dns2
+    type: ip
+    libelle: Serveur DNS secondaire
+  - id: domaine
+    type: texte
+    libelle: Domaine donné aux postes (DHCP)
+    motif: '^[A-Za-z0-9.-]{0,64}$'
+  - id: confirmer
+    type: case
+    libelle: Je confirme — les adresses des interfaces WAN et LAN vont changer
+    requis: true
+    defaut: false
+  - id: enregistrer
+    type: case
+    libelle: Enregistrer (write memory)
+    defaut: false
+etapes:
+  - Paramètres vérifiés
+  - Interfaces WAN et LAN
+  - NAT
+  - DHCP et DNS
+  - Administration limitée au LAN
+  - Enregistrement
+duree_max: 5m
+executable: run.sh
+compatibilite: [ISR G2, ISR 1000, ISR 4000 (IOS 15.x, IOS-XE)]
+notes: >-
+  En DHCP, la route par défaut vient de l'opérateur (ip address dhcp) ; en
+  fixe, ip route 0.0.0.0 0.0.0.0 <passerelle>. NAT : liste RELAIS-NAT (le
+  LAN) et ip nat inside source list … interface <WAN> overload. « ACL
+  minimale » = access-class RELAIS-GESTION sur line vty 0 15 (administration
+  depuis le LAN seulement) et serveur HTTP coupé : ce n'est pas un pare-feu
+  entrant. Si la session passe par l'interface LAN et que son adresse
+  change, elle tombe : préférer la console.
