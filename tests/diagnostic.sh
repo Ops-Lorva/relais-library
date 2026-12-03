@@ -1,6 +1,6 @@
-# Tests de scripts/cisco/ios/diagnostic.
+# Tests de cisco/scripts/ios/diagnostic.
 . "$(dirname "$0")/outils.sh"
-S=cisco/ios/diagnostic
+S=cisco/scripts/ios/diagnostic
 
 cas "rapport complet, commandes absentes tolérées"
 scenario <<'IOS'

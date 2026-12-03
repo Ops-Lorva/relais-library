@@ -1,12 +1,12 @@
-# Tests des configurations types de configs/ : ASCII seul, fin par « end »,
+# Tests des configurations types (<constructeur>/configs/) : ASCII seul, fin par « end »,
 # adresses d'exemple RFC 5737 (ou masques), aucun secret actif.
 . "$(dirname "$0")/outils.sh"
 
-for nom in ios/switch-acces-base ios/switch-coeur-base routeur/routeur-isr-base; do
-	[ -f "$RACINE/configs/cisco/$nom/fichier.yaml" ] || { echo "ÉCHEC configuration type absente : $nom"; ECHECS=$((ECHECS + 1)); }
+for nom in cisco/configs/ios/access-switch-base cisco/configs/ios/core-switch-base cisco/configs/router/isr-router-base; do
+	[ -f "$RACINE/$nom/fichier.yaml" ] || { echo "ÉCHEC configuration type absente : $nom"; ECHECS=$((ECHECS + 1)); }
 done
 
-for y in $(find "$RACINE/configs" -name fichier.yaml | sort); do
+for y in $(find "$RACINE" -path "$RACINE/.git" -prune -o -name fichier.yaml -print | sort); do
 	d=$(dirname "$y")
 	f=$d/$(sed -n 's/^fichier: *//p' "$y")
 	cas "${d#"$RACINE"/}"

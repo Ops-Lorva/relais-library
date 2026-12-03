@@ -1,0 +1,12 @@
+nom: Routeur ISR — configuration type
+fichier: isr-router-base.cfg
+type: config
+compatibilite: [ISR 4321, 4331 (IOS-XE 16.x, 17.x), ISR 1100 (IOS-XE 16.x, 17.x) après adaptation des noms de ports]
+notes: >-
+  À adapter avant envoi : nom, interfaces, plan d'adressage, DNS et secrets
+  (à décommenter). WAN en DHCP sur Gi0/0/0 avec NAT overload, LAN
+  192.0.2.0/24 sur Gi0/0/1 avec serveur DHCP (adresses .1 à .20 réservées),
+  administration SSH depuis le LAN seulement. Ce n'est pas un pare-feu
+  entrant. Sur un ISR 1100, le LAN est souvent un port de switch (Gi0/1/x)
+  avec une interface Vlan1. La clé RSA n'est pas dans la config : la
+  générer après le premier démarrage (script config-base).

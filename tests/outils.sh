@@ -43,12 +43,12 @@ fin_cas() {
 # (format décrit dans aide-factice.sh).
 scenario() { cat >>"$FAUX_DIR/scenario"; }
 
-# lancer SCRIPT [VAR=VALEUR…] : lance scripts/SCRIPT/run.sh.
+# lancer SCRIPT [VAR=VALEUR…] : lance SCRIPT/run.sh (chemin depuis la racine).
 lancer() {
 	_script=$1
 	shift
 	CODE=0
-	env "$@" sh "$RACINE/scripts/$_script/run.sh" >"$FAUX_DIR/sortie" 2>&1 || CODE=$?
+	env "$@" sh "$RACINE/$_script/run.sh" >"$FAUX_DIR/sortie" 2>&1 || CODE=$?
 }
 
 # lister SCRIPT ID [VAR=VALEUR…] : lance run.sh --lister ID.
@@ -57,7 +57,7 @@ lister() {
 	_id=$2
 	shift 2
 	CODE=0
-	env "$@" sh "$RACINE/scripts/$_script/run.sh" --lister "$_id" >"$FAUX_DIR/sortie" 2>&1 || CODE=$?
+	env "$@" sh "$RACINE/$_script/run.sh" --lister "$_id" >"$FAUX_DIR/sortie" 2>&1 || CODE=$?
 }
 
 faute() { [ -n "$FAUTE" ] || FAUTE=$*; }

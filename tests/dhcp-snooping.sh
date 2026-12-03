@@ -1,6 +1,6 @@
-# Tests de scripts/cisco/ios/dhcp-snooping.
+# Tests de cisco/scripts/ios/dhcp-snooping.
 . "$(dirname "$0")/outils.sh"
-S=cisco/ios/dhcp-snooping
+S=cisco/scripts/ios/dhcp-snooping
 
 cas "activation : confiance avant l'activation globale"
 lancer $S RELAIS_PARAM_VLANS=10,20 "RELAIS_PARAM_CONFIANCE=Gi1/0/49,Gi1/0/50" RELAIS_PARAM_CONFIRMER=true

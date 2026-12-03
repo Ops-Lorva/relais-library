@@ -1,6 +1,6 @@
-# Tests de scripts/cisco/ios/vlan-trunk.
+# Tests de cisco/scripts/ios/vlan-trunk.
 . "$(dirname "$0")/outils.sh"
-S=cisco/ios/vlan-trunk
+S=cisco/scripts/ios/vlan-trunk
 
 vtp() {
 	scenario <<IOS

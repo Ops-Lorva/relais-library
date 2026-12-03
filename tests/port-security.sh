@@ -1,6 +1,6 @@
-# Tests de scripts/cisco/ios/port-security.
+# Tests de cisco/scripts/ios/port-security.
 . "$(dirname "$0")/outils.sh"
-S=cisco/ios/port-security
+S=cisco/scripts/ios/port-security
 
 acces() {
 	scenario <<IOS

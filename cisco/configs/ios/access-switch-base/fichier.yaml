@@ -1,0 +1,13 @@
+nom: Switch d'accès — configuration type
+fichier: access-switch-base.cfg
+type: config
+compatibilite: [Catalyst 2960-X/XR 48 ports (IOS 15.2), Catalyst 9200 et 9300 48 ports (IOS-XE) après adaptation des noms de ports]
+notes: >-
+  À adapter avant envoi : nom, VLAN, adresse de gestion, passerelle, NTP, et
+  les deux lignes de secrets à décommenter (sans elles, SSH refuse toute
+  connexion). Ports 1 à 46 en accès (données 10, voix 20, PortFast, BPDU
+  Guard), 47-48 coupés dans un VLAN inutilisé, uplink Gi1/0/49 en trunk
+  vers le cœur. Sur un 9200/9300, les uplinks s'appellent Gi1/1/1 ou
+  Te1/1/1. ip default-gateway ne sert que si ip routing est inactif. La clé
+  RSA n'est pas dans la config : la générer après le premier démarrage
+  (script config-base).

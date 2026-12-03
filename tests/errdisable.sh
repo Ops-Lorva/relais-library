@@ -1,6 +1,6 @@
-# Tests de scripts/cisco/ios/errdisable.
+# Tests de cisco/scripts/ios/errdisable.
 . "$(dirname "$0")/outils.sh"
-S=cisco/ios/errdisable
+S=cisco/scripts/ios/errdisable
 
 errdis() {
 	scenario <<'IOS'

@@ -1,11 +1,11 @@
-# Tests de scripts/network/discovery : les outils réseau (ip, nmap, arp-scan,
+# Tests de network/scripts/discovery.
 # tcpdump, nbtscan, snmpget, id) sont remplacés par des faux, posés dans
 # $FAUX_DIR/bin, qui notent leurs appels dans $FAUX_DIR/journal et rendent
 # des sorties enregistrées. Réseau factice : eth0 porte 192.0.2.10/24,
 # 198.51.100.10/24 et 172.16.5.10/16 ; vpn0 (WireGuard), tun1 et docker0
 # (pont) portent des adresses mais doivent être ignorées.
 . "$(dirname "$0")/outils.sh"
-S=network/discovery
+S=network/scripts/discovery
 
 # faux_outils : crée les faux outils dans $FAUX_DIR/bin.
 faux_outils() {
@@ -247,7 +247,7 @@ decouvrir() {
 	# shellcheck disable=SC2034 # CODE est lu par outils.sh
 	CODE=0
 	# shellcheck disable=SC2086 # ENV_EN_PLUS : VAR=VALEUR séparés par des espaces
-	env PATH="$FAUX_DIR/bin:$PATH" ${ENV_EN_PLUS:-} sh "$RACINE/scripts/$S/run.sh" \
+	env PATH="$FAUX_DIR/bin:$PATH" ${ENV_EN_PLUS:-} sh "$RACINE/$S/run.sh" \
 		--sortie "$FAUX_DIR/rapport.md" "$@" >"$FAUX_DIR/sortie" 2>&1 || CODE=$?
 }
 

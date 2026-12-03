@@ -3,7 +3,7 @@
 
 En attendant `relais-hub check-library <dossier>`, vérifie :
 - relais-library.yaml (format: 1, nom, description) ;
-- chaque scripts/**/relais.yaml : mêmes règles que scripts.LireManifeste
+- chaque **/relais.yaml (hors tests/ et tools/) : mêmes règles que scripts.LireManifeste
   (Relais, jalon 1), plus version, description et étapes obligatoires,
   aucun champ inconnu, exécutable présent et exécutable ;
 - chaque paramètre déclaré est lu par l'exécutable (RELAIS_PARAM_<ID>, ou
@@ -13,7 +13,7 @@ En attendant `relais-hub check-library <dossier>`, vérifie :
 - chaque étape déclarée est annoncée (`@etape N` ou `ok N`) ;
 - `source: script` → l'exécutable répond à --lister ;
 - chaque script a son test tests/<slug>.sh ;
-- chaque configs/**/fichier.yaml (nom, fichier, type, compatibilite, notes)
+- chaque **/fichier.yaml (nom, fichier, type, compatibilite, notes)
   et son fichier ;
 - aucun fichier de plus de 16 Mio.
 
@@ -294,6 +294,10 @@ def verifier(racine):
                     fautes.append(f"{k} : absent")
     ajouter(tete, fautes)
 
+    # Comme le hub : un dossier qui contient relais.yaml est un script, un
+    # dossier qui contient fichier.yaml une configuration, où qu'il soit
+    # (<constructeur>/scripts/…, <constructeur>/configs/…) ; rien n'est
+    # cherché plus bas. tests/ et tools/ ne font pas partie du catalogue.
     slugs = {}
     for base, sous, noms in os.walk(racine):
         sous[:] = sorted(s for s in sous if s != ".git")
@@ -301,8 +305,10 @@ def verifier(racine):
             chemin = os.path.join(base, n)
             if os.path.isfile(chemin) and os.path.getsize(chemin) > TAILLE_MAX:
                 ajouter(chemin, ["plus de 16 Mio"])
-        rel = os.path.relpath(base, racine).split(os.sep)
-        if rel[0] == "scripts" and "relais.yaml" in noms:
+        if base == racine or os.path.relpath(base, racine).split(os.sep)[0] in ("tests", "tools"):
+            continue
+        if "relais.yaml" in noms:
+            sous[:] = []
             fautes = []
             verifier_manifeste(racine, base, fautes)
             slug = os.path.basename(base)
@@ -310,7 +316,8 @@ def verifier(racine):
                 fautes.append(f"slug en double avec {slugs[slug]}")
             slugs[slug] = os.path.relpath(base, racine)
             ajouter(os.path.join(base, "relais.yaml"), fautes)
-        if rel[0] == "configs" and "fichier.yaml" in noms:
+        elif "fichier.yaml" in noms:
+            sous[:] = []
             fautes = []
             verifier_fichier(base, fautes)
             ajouter(os.path.join(base, "fichier.yaml"), fautes)

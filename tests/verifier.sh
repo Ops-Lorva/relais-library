@@ -5,9 +5,9 @@
 # catalogue : catalogue minimal valide dans $FAUX_DIR/cat.
 catalogue() {
 	C=$FAUX_DIR/cat
-	mkdir -p "$C/scripts/cisco/ios/exemple" "$C/configs/cisco/ios/modele" "$C/tests"
+	mkdir -p "$C/cisco/scripts/ios/exemple" "$C/cisco/configs/ios/modele" "$C/tests"
 	printf 'format: 1\nnom: Test\ndescription: Catalogue de test.\n' >"$C/relais-library.yaml"
-	cat >"$C/scripts/cisco/ios/exemple/relais.yaml" <<'YAML'
+	cat >"$C/cisco/scripts/ios/exemple/relais.yaml" <<'YAML'
 nom: Exemple
 description: Exemple.
 version: 1.0.0
@@ -26,17 +26,17 @@ etapes:
 duree_max: 5m
 executable: run.sh
 YAML
-	cat >"$C/scripts/cisco/ios/exemple/run.sh" <<'SH'
+	cat >"$C/cisco/scripts/ios/exemple/run.sh" <<'SH'
 #!/bin/sh
 relais_connect "$RELAIS_ACCES_USER"
 vlan=$(nombre_sur vlan "${RELAIS_PARAM_VLAN:-}" 1 4094)
 ok 1
 ok 2
 SH
-	chmod +x "$C/scripts/cisco/ios/exemple/run.sh"
+	chmod +x "$C/cisco/scripts/ios/exemple/run.sh"
 	: >"$C/tests/exemple.sh"
-	printf 'nom: Modèle\nfichier: modele.cfg\ntype: config\ncompatibilite: [IOS]\nnotes: Note.\n' >"$C/configs/cisco/ios/modele/fichier.yaml"
-	echo "hostname X" >"$C/configs/cisco/ios/modele/modele.cfg"
+	printf 'nom: Modèle\nfichier: modele.cfg\ntype: config\ncompatibilite: [IOS]\nnotes: Note.\n' >"$C/cisco/configs/ios/modele/fichier.yaml"
+	echo "hostname X" >"$C/cisco/configs/ios/modele/modele.cfg"
 }
 
 verifier() {
@@ -58,7 +58,7 @@ sortie_contient "relais-library.yaml"
 
 cas "manifeste : champs obligatoires"
 catalogue
-sed -i -e '/^nom:/d' -e 's/^public: .*/public: tous/' "$C/scripts/cisco/ios/exemple/relais.yaml"
+sed -i -e '/^nom:/d' -e 's/^public: .*/public: tous/' "$C/cisco/scripts/ios/exemple/relais.yaml"
 verifier
 echoue
 sortie_contient "nom : absent"
@@ -66,7 +66,7 @@ sortie_contient "public"
 
 cas "paramètre déclaré mais inutilisé"
 catalogue
-sed -i 's/RELAIS_PARAM_VLAN:-/RELAIS_PARAM_AUTRE:-/' "$C/scripts/cisco/ios/exemple/run.sh"
+sed -i 's/RELAIS_PARAM_VLAN:-/RELAIS_PARAM_AUTRE:-/' "$C/cisco/scripts/ios/exemple/run.sh"
 verifier
 echoue
 sortie_contient "vlan : déclaré mais jamais lu"
@@ -74,14 +74,14 @@ sortie_contient "RELAIS_PARAM_AUTRE : lu mais non déclaré"
 
 cas "étape déclarée sans @etape"
 catalogue
-sed -i '/^ok 2$/d' "$C/scripts/cisco/ios/exemple/run.sh"
+sed -i '/^ok 2$/d' "$C/cisco/scripts/ios/exemple/run.sh"
 verifier
 echoue
 sortie_contient "étape 2"
 
 cas "exécutable absent"
 catalogue
-mv "$C/scripts/cisco/ios/exemple/run.sh" "$C/scripts/cisco/ios/exemple/autre.sh"
+mv "$C/cisco/scripts/ios/exemple/run.sh" "$C/cisco/scripts/ios/exemple/autre.sh"
 verifier
 echoue
 sortie_contient "run.sh"
@@ -93,16 +93,31 @@ verifier
 echoue
 sortie_contient "tests/exemple.sh"
 
+cas "script d'un autre domaine, hors de cisco/"
+catalogue
+mkdir -p "$C/network/scripts"
+cp -r "$C/cisco/scripts/ios/exemple" "$C/network/scripts/autre"
+verifier
+echoue
+sortie_contient "tests/autre.sh"
+
+cas "tests/ ne fait pas partie du catalogue"
+catalogue
+mkdir -p "$C/tests/fixture"
+printf 'nom: X\n' >"$C/tests/fixture/relais.yaml"
+verifier
+reussi
+
 cas "configuration : fichier absent"
 catalogue
-mv "$C/configs/cisco/ios/modele/modele.cfg" "$C/configs/cisco/ios/modele/x.cfg"
+mv "$C/cisco/configs/ios/modele/modele.cfg" "$C/cisco/configs/ios/modele/x.cfg"
 verifier
 echoue
 sortie_contient "modele.cfg"
 
 cas "champ inconnu"
 catalogue
-echo "dure_max: 5m" >>"$C/scripts/cisco/ios/exemple/relais.yaml"
+echo "dure_max: 5m" >>"$C/cisco/scripts/ios/exemple/relais.yaml"
 verifier
 echoue
 sortie_contient "dure_max"
@@ -110,10 +125,10 @@ sortie_contient "dure_max"
 # secret CODE : ajoute un paramètre mot_de_passe « mdp » et CODE au script.
 secret() {
 	catalogue
-	cat >>"$C/scripts/cisco/ios/exemple/relais.yaml" <<'YAML'
+	cat >>"$C/cisco/scripts/ios/exemple/relais.yaml" <<'YAML'
 YAML
-	sed -i 's/^etapes:$/  - id: mdp\n    type: mot_de_passe\n    libelle: Secret\netapes:/' "$C/scripts/cisco/ios/exemple/relais.yaml"
-	printf 'mdp=$(texte_sur mdp "${RELAIS_PARAM_MDP:-}" 64 secret)\n%s\n' "$1" >>"$C/scripts/cisco/ios/exemple/run.sh"
+	sed -i 's/^etapes:$/  - id: mdp\n    type: mot_de_passe\n    libelle: Secret\netapes:/' "$C/cisco/scripts/ios/exemple/relais.yaml"
+	printf 'mdp=$(texte_sur mdp "${RELAIS_PARAM_MDP:-}" 64 secret)\n%s\n' "$1" >>"$C/cisco/scripts/ios/exemple/run.sh"
 }
 
 cas "secret passé à conf_secret : accepté"
@@ -141,7 +156,7 @@ sortie_contient "secret en clair"
 
 cas "mot de passe d'un identifiant affiché"
 catalogue
-echo 'printf "%s" "$RELAIS_ACCES_PASS"' >>"$C/scripts/cisco/ios/exemple/run.sh"
+echo 'printf "%s" "$RELAIS_ACCES_PASS"' >>"$C/cisco/scripts/ios/exemple/run.sh"
 verifier
 echoue
 sortie_contient "secret en clair"
@@ -149,8 +164,8 @@ sortie_contient "secret en clair"
 # texte MOTIF LIGNE : ajoute un paramètre texte « nom » et LIGNE au script.
 texte() {
 	catalogue
-	sed -i "s/^etapes:\$/  - id: nom\\n    type: texte\\n    libelle: Nom\\n    motif: '$1'\\netapes:/" "$C/scripts/cisco/ios/exemple/relais.yaml"
-	printf '%s\n' "$2" >>"$C/scripts/cisco/ios/exemple/run.sh"
+	sed -i "s/^etapes:\$/  - id: nom\\n    type: texte\\n    libelle: Nom\\n    motif: '$1'\\netapes:/" "$C/cisco/scripts/ios/exemple/relais.yaml"
+	printf '%s\n' "$2" >>"$C/cisco/scripts/ios/exemple/run.sh"
 }
 
 cas "texte passé par texte_sur : accepté"
@@ -166,7 +181,7 @@ sortie_contient "nom : lu sans texte_sur"
 
 cas "nombre utilisé sans nombre_sur"
 catalogue
-echo 'conf "vlan $RELAIS_PARAM_VLAN"' >>"$C/scripts/cisco/ios/exemple/run.sh"
+echo 'conf "vlan $RELAIS_PARAM_VLAN"' >>"$C/cisco/scripts/ios/exemple/run.sh"
 verifier
 echoue
 sortie_contient "vlan : lu sans"
@@ -185,8 +200,8 @@ sortie_contient "motif"
 
 cas "texte sans motif"
 catalogue
-sed -i 's/^etapes:$/  - id: nom\n    type: texte\n    libelle: Nom\netapes:/' "$C/scripts/cisco/ios/exemple/relais.yaml"
-echo 'nom=$(texte_sur nom "${RELAIS_PARAM_NOM:-}" 20 nom)' >>"$C/scripts/cisco/ios/exemple/run.sh"
+sed -i 's/^etapes:$/  - id: nom\n    type: texte\n    libelle: Nom\netapes:/' "$C/cisco/scripts/ios/exemple/relais.yaml"
+echo 'nom=$(texte_sur nom "${RELAIS_PARAM_NOM:-}" 20 nom)' >>"$C/cisco/scripts/ios/exemple/run.sh"
 verifier
 echoue
 sortie_contient "motif absent"
