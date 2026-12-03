@@ -1,0 +1,52 @@
+nom: Network discovery
+description: Non-intrusive inventory of the devices reachable from the box (ARP, ping, short port list, LLDP/CDP, DHCP, mDNS, NetBIOS), with the switch port the box is plugged into, as a Markdown report.
+version: 1.0.0
+public: technicien
+besoin: [reseau]
+parametres:
+  - id: interfaces
+    type: texte
+    libelle: Interfaces
+    motif: '^[A-Za-z0-9._-]{1,15}( [A-Za-z0-9._-]{1,15}){0,7}$'
+    aide: Empty = every Ethernet interface with an address (tunnels never included).
+  - id: networks
+    type: texte
+    libelle: Networks
+    motif: '^[0-9]{1,3}([.][0-9]{1,3}){3}/[0-9]{1,2}( [0-9]{1,3}([.][0-9]{1,3}){3}/[0-9]{1,2}){0,15}$'
+    aide: Empty = the networks of the interfaces. For example 192.0.2.0/24 198.51.100.0/24.
+  - id: quick
+    type: case
+    libelle: Quick (30 s of listening, 5 ports)
+    defaut: false
+  - id: full
+    type: case
+    libelle: Sweep networks larger than /24 entirely (up to /16, longer)
+    defaut: false
+  - id: snmp
+    type: case
+    libelle: Read sysName and sysDescr by SNMP (community public, read-only)
+    defaut: false
+  - id: listen
+    type: nombre
+    libelle: Passive listening (seconds)
+    min: 0
+    max: 600
+    defaut: 90
+etapes:
+  - Interfaces and networks checked
+  - Box surveyed
+  - Hosts discovered
+  - Ports checked
+  - Names identified
+  - Passive listening
+  - Report written
+duree_max: 30m
+executable: run.sh
+compatibilite: [Debian, Raspberry Pi OS]
+notes: >-
+  Run on the box, as root for a complete inventory (ARP sweep, passive
+  listening, SYN scan). Uses nmap, arp-scan, tcpdump and nbtscan when present;
+  a missing tool is reported and its step skipped. WireGuard, tun/tap and
+  other virtual interfaces, and the networks routed through them, are never
+  scanned. By hand: sudo ./run.sh [--output report.md] [--interface eth0]
+  [--networks "192.0.2.0/24 …"] [--quick] [--full] [--snmp].
