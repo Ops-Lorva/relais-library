@@ -1,0 +1,51 @@
+nom: Mot de passe perdu
+description: Récupération par la console — interruption du démarrage, démarrage sans la config, config d'origine rétablie, nouveau enable secret, puis retour au démarrage normal. La config est conservée.
+version: 1.0.0
+public: technicien
+besoin: [console]
+parametres:
+  - id: plateforme
+    type: choix
+    options: [routeur, catalyst-9000, catalyst-classique]
+    libelle: Type d'équipement
+    requis: true
+    aide: routeur = ISR (Break) ; catalyst-9000 et catalyst-classique (2960, 3560, 3750) = bouton MODE au démarrage.
+  - id: nouveau_secret
+    type: mot_de_passe
+    libelle: Nouvel enable secret
+    requis: true
+  - id: utilisateur
+    type: texte
+    libelle: Utilisateur local à (re)définir
+    motif: '^[A-Za-z0-9._-]{0,32}$'
+  - id: mot_de_passe_utilisateur
+    type: mot_de_passe
+    libelle: Mot de passe de cet utilisateur
+    visible_si: utilisateur
+  - id: confirmer
+    type: case
+    libelle: Je confirme — l'équipement va être redémarré
+    requis: true
+    defaut: false
+etapes:
+  - Paramètres vérifiés
+  - Démarrage interrompu
+  - Démarré sans la config
+  - Config d'origine rétablie
+  - Nouveau secret enregistré
+  - Démarrage normal rétabli
+duree_max: 30m
+executable: run.sh
+compatibilite: [ISR G2, ISR 1000/4000 (ROMMON), Catalyst 9200/9300 (IOS-XE 16.x, 17.x), Catalyst 2960/3560/3750]
+notes: >-
+  Le technicien éteint et rallume l'équipement à la demande du script. Routeur
+  : le boîtier envoie Break jusqu'à l'invite rommon, puis confreg 0x2142 et
+  reset ; config-register 0x2102 remis avant write memory. Catalyst : le
+  bouton MODE doit être maintenu à l'allumage jusqu'à l'invite switch: (le
+  boîtier ne peut pas le presser) ; Catalyst 9000 : SWITCH_IGNORE_STARTUP_CFG=1
+  puis no system ignore startupconfig switch all ; Catalyst classique :
+  flash_init, config.text renommée puis remise. Les interfaces sans
+  « shutdown » dans la startup-config reçoivent no shutdown (la copie vers la
+  running-config ne les relève pas). Si la récupération a été désactivée
+  (no service password-recovery), le script s'arrête : la procédure
+  effacerait la config. Le ROMMON n'est jamais mis à jour.

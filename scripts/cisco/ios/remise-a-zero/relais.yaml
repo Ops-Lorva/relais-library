@@ -1,0 +1,34 @@
+nom: Remise à zéro
+description: Efface la configuration (write erase) et, au choix, la base des VLAN (vlan.dat), puis redémarre l'équipement, après avoir fait retaper son nom.
+version: 1.0.0
+public: technicien
+besoin: [console]
+parametres:
+  - id: acces
+    type: identifiant
+    libelle: Identifiant de l'équipement
+    requis: true
+  - id: hostname
+    type: texte
+    libelle: Retaper le nom de l'équipement pour confirmer
+    requis: true
+    motif: '^[A-Za-z0-9._-]{1,63}$'
+  - id: vlan_dat
+    type: case
+    libelle: Effacer aussi les VLAN (flash:vlan.dat)
+    defaut: true
+etapes:
+  - Paramètres vérifiés
+  - Équipement reconnu
+  - Configuration effacée
+  - VLAN effacés
+  - Redémarrage
+duree_max: 10m
+executable: run.sh
+compatibilite: [IOS 12.2 et plus, IOS-XE]
+notes: >-
+  write erase efface la startup-config ; au redémarrage, « Save? » reçoit
+  « no ». Les images et les autres fichiers de la flash restent. Sur un
+  routeur, vlan.dat n'existe pas : l'étape est sautée. Par la console
+  seulement : après la remise à zéro, l'équipement n'est plus joignable par
+  le réseau.

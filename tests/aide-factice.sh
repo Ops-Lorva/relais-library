@@ -25,7 +25,12 @@ relais_connect() {
 }
 
 relais_console_login() { echo "LOGIN $*" >>"$FAUX_DIR/evenements"; }
-relais_break() { echo "BREAK" >>"$FAUX_DIR/evenements"; }
+# relais_break : noté « <BREAK> » dans le journal, comme une ligne envoyée
+# (un bloc « >>> <BREAK> » donne la réponse de l'équipement).
+relais_break() {
+	echo "BREAK" >>"$FAUX_DIR/evenements"
+	relais_envoyer "<BREAK>"
+}
 
 relais_ip_vers() {
 	echo "IPVERS $1" >>"$FAUX_DIR/evenements"
