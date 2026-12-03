@@ -1,35 +1,35 @@
-nom: Descriptions depuis CDP et LLDP
-description: Propose pour chaque port la description « voisin:port distant » lue dans CDP (ou LLDP), en aperçu, puis l'applique sur demande.
+nom: Descriptions from CDP and LLDP
+description: "Proposes for each port the description « neighbour:remote port » read from CDP (or LLDP), as a preview, then applies it on request."
 version: 1.0.0
 public: technicien
 besoin: [equipement]
 parametres:
   - id: acces
     type: identifiant
-    libelle: Identifiant de l'équipement
+    libelle: Device credential
     requis: true
   - id: appliquer
     type: case
-    libelle: Appliquer (sinon, aperçu seulement)
+    libelle: Apply (otherwise, preview only)
     defaut: false
   - id: ecraser
     type: case
-    libelle: Remplacer aussi les descriptions existantes
+    libelle: Also replace existing descriptions
     defaut: false
   - id: enregistrer
     type: case
-    libelle: Enregistrer (write memory)
+    libelle: Save (write memory)
     defaut: false
 etapes:
-  - Équipement joint
-  - Voisins lus
+  - Device reached
+  - Neighbours read
   - Descriptions
 duree_max: 5m
 executable: run.sh
-compatibilite: [IOS 12.2 et plus, IOS-XE]
+compatibilite: [IOS 12.2 and later, IOS-XE]
 notes: >-
-  CDP d'abord (show cdp neighbors detail), LLDP pour les ports sans voisin CDP
-  (show lldp neighbors detail, si LLDP est actif). Le domaine est retiré du
-  nom du voisin et les noms d'interface sont abrégés (Gi, Te…). Les noms
-  annoncés par les voisins sont filtrés (lettres, chiffres, . _ : / -) avant
-  d'entrer dans la config.
+  CDP first (show cdp neighbors detail), LLDP for the ports without a CDP
+  neighbour (show lldp neighbors detail, if LLDP is enabled). The domain is
+  stripped from the neighbour name and interface names are shortened (Gi,
+  Te…). Names announced by the neighbours are filtered (letters, digits, . _
+  : / -) before they reach the config.

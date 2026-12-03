@@ -1,24 +1,24 @@
-nom: Sauvegarder la configuration
-description: Copie la running-config et la startup-config sur le boîtier (TFTP), sous le nom <hostname>-<date>-running.cfg et -startup.cfg.
+nom: Configuration backup
+description: Copies the running-config and the startup-config to the box (TFTP), as <hostname>-<date>-running.cfg and -startup.cfg.
 version: 1.0.0
 public: client
 besoin: [equipement]
 parametres:
   - id: acces
     type: identifiant
-    libelle: Identifiant de l'équipement
+    libelle: Device credential
     requis: true
   - id: ip_boitier
     type: ip
-    libelle: Adresse du boîtier vue de l'équipement
-    aide: Vide = déduite automatiquement (adresse SSH, ou première interface active en console).
+    libelle: Box address as seen from the device
+    aide: Empty = found automatically (SSH address, or first active interface on the console).
 etapes:
-  - Équipement joint
-  - Running-config sauvegardée
-  - Startup-config sauvegardée
+  - Device reached
+  - Running-config saved
+  - Startup-config saved
 duree_max: 5m
 executable: run.sh
-compatibilite: [IOS 12.2 et plus, IOS-XE]
+compatibilite: [IOS 12.2 and later, IOS-XE]
 notes: >-
-  Les fichiers arrivent dans le dossier de dépôt TFTP du boîtier. En console,
-  l'équipement doit avoir une adresse IP active pour joindre le boîtier.
+  The files land in the TFTP drop folder of the box. On the console, the
+  device needs an active IP address to reach the box.

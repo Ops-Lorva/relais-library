@@ -1,26 +1,26 @@
-nom: Nettoyer les paquets inactifs
-description: Liste puis supprime, sur confirmation, les paquets et images inutilisés en mode INSTALL (install remove inactive), sur toute la pile.
+nom: Inactive package cleanup
+description: Lists then deletes, on confirmation, the unused packages and images in INSTALL mode (install remove inactive), across the whole stack.
 version: 1.0.0
 public: technicien
 besoin: [equipement]
 parametres:
   - id: acces
     type: identifiant
-    libelle: Identifiant de l'équipement
+    libelle: Device credential
     requis: true
   - id: confirmer
     type: case
-    libelle: Je confirme la suppression (sinon, aperçu seulement)
+    libelle: I confirm the deletion (otherwise, preview only)
     defaut: false
 etapes:
-  - Équipement joint
-  - Mode INSTALL vérifié
-  - Nettoyage
+  - Device reached
+  - INSTALL mode checked
+  - Cleanup
 duree_max: 15m
 executable: run.sh
-compatibilite: [Catalyst 9000, 3650, 3850, ISR 1000/4000 en IOS-XE 16.x et plus, mode INSTALL]
+compatibilite: [Catalyst 9000, 3650, 3850, ISR 1000/4000 on IOS-XE 16.x and later, INSTALL mode]
 notes: >-
-  install remove inactive liste ce qu'il compte effacer puis demande
-  « [y/n] » : y si la case est cochée, n sinon (aperçu). Les paquets en
-  service ne sont jamais proposés par l'IOS. Refusé en mode BUNDLE (voir
-  cisco/ios/nettoyage-flash).
+  install remove inactive lists what it will erase then asks « [y/n] »: y if
+  the box is ticked, n otherwise (preview). Running packages are never
+  offered by IOS. Refused in BUNDLE mode (see flash-cleanup in
+  cisco/scripts/ios).

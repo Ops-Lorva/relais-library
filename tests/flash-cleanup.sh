@@ -53,7 +53,7 @@ flash
 lancer $S RELAIS_PARAM_FICHIERS=c2960x-universalk9-mz.152-4.E10.bin
 reussi
 pas_envoye_motif "^delete"
-sortie_contient "aperçu"
+sortie_contient "preview"
 
 cas "mode INSTALL refusé"
 scenario <<'IOS'
@@ -62,6 +62,6 @@ System image file is "flash:packages.conf"
 IOS
 lancer $S RELAIS_PARAM_FICHIERS=x.pkg RELAIS_PARAM_CONFIRMER=true
 echoue
-derniere_ligne "nettoyage-install"
+derniere_ligne "install-cleanup"
 
 termine

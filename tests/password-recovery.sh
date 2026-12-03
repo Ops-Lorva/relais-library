@@ -142,7 +142,7 @@ IOS
 lancer $S $P RELAIS_PARAM_PLATEFORME=routeur
 echoue
 etape_ko 2
-derniere_ligne "désactivée"
+derniere_ligne "disabled"
 
 cas "sans confirmation"
 lancer $S $P RELAIS_PARAM_PLATEFORME=routeur RELAIS_PARAM_CONFIRMER=false

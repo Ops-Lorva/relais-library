@@ -47,7 +47,7 @@ equipement
 lancer $S RELAIS_PARAM_CONFIRMER=true RELAIS_PARAM_CIBLE=startup-config
 echoue
 etape_ko 1
-derniere_ligne "aucun fichier"
+derniere_ligne "no configuration file"
 [ ! -s "$FAUX_DIR/journal" ] || faute "commande envoyée malgré le refus"
 
 cas "refus sans confirmation"
@@ -76,7 +76,7 @@ echoue
 etape_ko 4
 envoye "copy http://192.0.2.10:8069/sw-acces.cfg running-config"
 pas_envoye "write memory"
-derniere_ligne "1 ligne(s) refusée(s)"
+derniere_ligne "1 line(s) refused"
 
 cas "running-config fusionnée puis enregistrée"
 equipement
@@ -96,7 +96,7 @@ lancer $S $P RELAIS_PARAM_CIBLE=running-config RELAIS_PARAM_ENREGISTRER=true
 reussi
 etapes_ok 5
 envoye "write memory"
-sortie_contient "fusion"
+sortie_contient "merged"
 
 cas "startup-config puis rechargement : pas d'enregistrement de la running"
 equipement
@@ -148,7 +148,7 @@ IOS
 lancer $S $P
 echoue
 etape_ko 4
-derniere_ligne "1000 octets"
+derniere_ligne "1000 bytes"
 
 cas "rechargement refusé avec la running-config"
 equipement
@@ -186,7 +186,7 @@ IOS
 lancer $S $P RELAIS_CONNEXION=console:1
 echoue
 etape_ko 2
-derniere_ligne "aucune adresse IP"
+derniere_ligne "no active IP address"
 
 cas "nom de fichier avec espace ou saut de ligne refusé"
 lancer $S RELAIS_PARAM_CONFIG="sw.cfg

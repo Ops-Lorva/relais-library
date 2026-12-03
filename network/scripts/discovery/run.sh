@@ -26,31 +26,31 @@ export PATH
 umask 027
 exec 3>&1
 
-courante=1
-ok() { echo "@etape $1 ok ${2:-}" >&3; courante=$(($1 + 1)); }
-fail() { echo "@etape $courante ko $*" >&3; echo "$*" >&2; exit 1; }
+current=1
+ok() { echo "@etape $1 ok ${2:-}" >&3; current=$(($1 + 1)); }
+fail() { echo "@etape $current ko $*" >&3; echo "$*" >&2; exit 1; }
 warn() { echo "$*" >&2; }
-vrai() { case ${1:-} in true | 1 | oui | yes | on) return 0 ;; *) return 1 ;; esac; }
+is_true() { case ${1:-} in true | 1 | oui | yes | on) return 0 ;; *) return 1 ;; esac; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
-# texte_sur NAME VALUE MAX [SET] : returns VALUE if it is at most MAX
+# safe_text NAME VALUE MAX [SET] : returns VALUE if it is at most MAX
 # characters long and only uses the SET whitelist; otherwise fails without
 # echoing the value. Empty is accepted (optional parameter).
-texte_sur() {
+safe_text() {
 	_v=$2
-	case ${4:-nom} in
-	nom) _jeu='A-Za-z0-9._-' _quoi="letters without accents, digits, . _ -" ;;
-	phrase) _jeu='A-Za-z0-9 ._:/,()+@=-' _quoi="letters without accents, digits, space and . _ : / , ( ) + @ = -" ;;
+	case ${4:-name} in
+	name) _set='A-Za-z0-9._-' _what="letters without accents, digits, . _ -" ;;
+	phrase) _set='A-Za-z0-9 ._:/,()+@=-' _what="letters without accents, digits, space and . _ : / , ( ) + @ = -" ;;
 	*) fail "$1: unknown character set" ;;
 	esac
 	[ "${#_v}" -le "$3" ] || fail "$1: more than $3 characters"
-	case $_v in *[!$_jeu]*) fail "$1: character refused ($_quoi expected)" ;; esac
+	case $_v in *[!$_set]*) fail "$1: character refused ($_what expected)" ;; esac
 	printf '%s\n' "$_v"
 }
 
-# nombre_sur NAME VALUE MIN MAX : returns VALUE if it is an integer from MIN
+# safe_number NAME VALUE MIN MAX : returns VALUE if it is an integer from MIN
 # to MAX; empty is accepted (optional parameter).
-nombre_sur() {
+safe_number() {
 	[ -n "$2" ] || return 0
 	case $2 in *[!0-9]*) fail "$1: number expected" ;; esac
 	[ "${#2}" -le 12 ] && [ "$2" -ge "$3" ] && [ "$2" -le "$4" ] || fail "$1: outside $3 to $4"
@@ -62,15 +62,15 @@ usage() {
 }
 
 # Parameters: from the hub (RELAIS_PARAM_*), then the command line.
-interfaces=$(texte_sur interfaces "${RELAIS_PARAM_INTERFACES:-}" 128 phrase)
-networks=$(texte_sur networks "${RELAIS_PARAM_NETWORKS:-}" 512 phrase)
-listen=$(nombre_sur listen "${RELAIS_PARAM_LISTEN:-}" 0 600)
+interfaces=$(safe_text interfaces "${RELAIS_PARAM_INTERFACES:-}" 128 phrase)
+networks=$(safe_text networks "${RELAIS_PARAM_NETWORKS:-}" 512 phrase)
+listen=$(safe_number listen "${RELAIS_PARAM_LISTEN:-}" 0 600)
 quick=
 full=
 snmp=
-vrai "${RELAIS_PARAM_QUICK:-}" && quick=1
-vrai "${RELAIS_PARAM_FULL:-}" && full=1
-vrai "${RELAIS_PARAM_SNMP:-}" && snmp=1
+is_true "${RELAIS_PARAM_QUICK:-}" && quick=1
+is_true "${RELAIS_PARAM_FULL:-}" && full=1
+is_true "${RELAIS_PARAM_SNMP:-}" && snmp=1
 include=
 output=
 while [ $# -gt 0 ]; do
@@ -80,10 +80,10 @@ while [ $# -gt 0 ]; do
 		[ $# -ge 2 ] || fail "$1: value missing"
 		case $1 in
 		--output | --sortie) output=$2 ;;
-		--interface) interfaces="$interfaces $(texte_sur "$1" "$2" 32 nom)" ;;
-		--include-interface | --inclure-interface) include="$include $(texte_sur "$1" "$2" 32 nom)" ;;
-		--networks | --reseaux) networks=$(texte_sur "$1" "$2" 512 phrase) ;;
-		--listen | --ecoute) listen=$(nombre_sur "$1" "$2" 0 600) ;;
+		--interface) interfaces="$interfaces $(safe_text "$1" "$2" 32 name)" ;;
+		--include-interface | --inclure-interface) include="$include $(safe_text "$1" "$2" 32 name)" ;;
+		--networks | --reseaux) networks=$(safe_text "$1" "$2" 512 phrase) ;;
+		--listen | --ecoute) listen=$(safe_number "$1" "$2" 0 600) ;;
 		esac
 		shift 2
 		;;
@@ -95,7 +95,7 @@ while [ $# -gt 0 ]; do
 	esac
 done
 for i in $interfaces $include; do
-	texte_sur interface "$i" 32 nom >/dev/null
+	safe_text interface "$i" 32 name >/dev/null
 done
 # norm LIST : words separated by single spaces.
 norm() {
@@ -112,14 +112,14 @@ if [ -z "$listen" ]; then
 	if [ -n "$quick" ]; then listen=30; else listen=90; fi
 fi
 
-debut=$(date +%s)
+start=$(date +%s)
 work=$(mktemp -d "${TMPDIR:-/tmp}/discovery.XXXXXX")
 pids=
-nettoyer() {
+cleanup() {
 	for p in $pids; do kill "$p" 2>/dev/null || true; done
 	rm -rf -- "$work"
 }
-trap nettoyer EXIT
+trap cleanup EXIT
 trap 'exit 130' INT TERM
 : >"$work/hosts"
 : >"$work/names"
@@ -262,7 +262,7 @@ nb=$(awk '$3 != "-"' "$work/plan" | wc -l)
 ok 1 "$selected: $nb network(s) to sweep"
 
 # 2. Box survey; the passive listening starts now and runs in the background.
-hote=$(hostname 2>/dev/null || cat /etc/hostname 2>/dev/null || echo "?")
+box=$(hostname 2>/dev/null || cat /etc/hostname 2>/dev/null || echo "?")
 for i in $selected; do
 	ip -br addr show dev "$i" 2>/dev/null
 done >"$work/box-ifaces"
@@ -294,7 +294,7 @@ if have nmap && [ -n "$root" ]; then
 	done
 	pids="$pids $bpids"
 fi
-ok 2 "$hote"
+ok 2 "$box"
 
 # nmap_xml SOURCE IFACE : reads nmap -oX on stdin, appends hosts, names and
 # ports.
@@ -578,18 +578,18 @@ mode=normal
 [ -z "$quick" ] || mode=quick
 [ -z "$full" ] || mode="$mode, full"
 [ -z "$snmp" ] || mode="$mode, SNMP"
-fin=$(date +%s)
-duree=$((fin - debut))
+finish=$(date +%s)
+elapsed=$((finish - start))
 
 if [ -z "$output" ]; then
-	nom=discovery-$(date +%Y%m%d-%H%M%S).md
+	name=discovery-$(date +%Y%m%d-%H%M%S).md
 	if [ -d /var/lib/relais/rapports ] && [ -w /var/lib/relais/rapports ]; then
-		output=/var/lib/relais/rapports/$nom
+		output=/var/lib/relais/rapports/$name
 	elif [ -d /var/lib/relais ] && [ -w /var/lib/relais ] && mkdir /var/lib/relais/rapports 2>/dev/null; then
 		chown --reference=/var/lib/relais /var/lib/relais/rapports 2>/dev/null || true
-		output=/var/lib/relais/rapports/$nom
+		output=/var/lib/relais/rapports/$name
 	else
-		output=./$nom
+		output=./$name
 	fi
 fi
 dir=$(dirname -- "$output")
@@ -597,12 +597,12 @@ dir=$(dirname -- "$output")
 tmp=$(mktemp "$dir/.discovery.XXXXXX")
 
 {
-	echo "# Network discovery — $hote"
+	echo "# Network discovery — $box"
 	echo
 	echo "- Date: $(date '+%Y-%m-%d %H:%M %Z')"
-	echo "- Box: $hote"
+	echo "- Box: $box"
 	echo "- Mode: $mode"
-	echo "- Duration: $((duree / 60)) min $((duree % 60)) s"
+	echo "- Duration: $((elapsed / 60)) min $((elapsed % 60)) s"
 	echo "- Interfaces scanned: $selected"
 	echo "- Devices found: $ndev"
 	echo

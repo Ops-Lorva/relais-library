@@ -22,9 +22,9 @@ lancer $S RELAIS_PARAM_PORT=Gi1/0/5 RELAIS_PARAM_CONFIRMER=true TDR_ATTENTE=0
 reussi
 etapes_ok 3
 sortie_contient "Paire A : bonne"
-sortie_contient "Paire C : ouverte à environ 23 m"
-sortie_contient "Paire D : court-circuit à environ 7 m"
-derniere_ligne "2 paire(s) en défaut"
+sortie_contient "Pair C: open at about 23 m"
+sortie_contient "Pair D: short circuit at about 7 m"
+derniere_ligne "2 faulty pair(s)"
 
 cas "test en cours puis résultat"
 scenario <<'IOS'
@@ -40,7 +40,7 @@ Gi1/0/5   auto  Pair A     0    +/- 4  meters N/A         Open
 IOS
 lancer $S RELAIS_PARAM_PORT=Gi1/0/5 RELAIS_PARAM_CONFIRMER=true TDR_ATTENTE=0
 reussi
-sortie_contient "rien n'est branché"
+sortie_contient "nothing plugged"
 
 cas "port sans TDR"
 scenario <<'IOS'

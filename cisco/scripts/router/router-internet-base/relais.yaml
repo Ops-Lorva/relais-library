@@ -1,88 +1,88 @@
-nom: Routeur — accès Internet de base
-description: WAN en DHCP ou en adresse fixe, LAN, NAT overload, serveur DHCP pour le LAN, DNS, et administration limitée au réseau LAN.
+nom: Router — basic Internet access
+description: WAN over DHCP or with a static address, LAN, NAT overload, DHCP server for the LAN, DNS, and management limited to the LAN.
 version: 1.0.0
 public: technicien
 besoin: [equipement]
 parametres:
   - id: acces
     type: identifiant
-    libelle: Identifiant de l'équipement
+    libelle: Device credential
     requis: true
   - id: wan
     type: choix
     source: interfaces
-    libelle: Interface WAN
+    libelle: WAN interface
     requis: true
   - id: wan_mode
     type: choix
     options: [dhcp, fixe]
     defaut: dhcp
-    libelle: Adresse WAN
+    libelle: WAN addressing
   - id: wan_ip
     type: ip
-    libelle: Adresse WAN
+    libelle: WAN address
     visible_si: wan_mode=fixe
   - id: wan_masque
     type: ip
-    libelle: Masque WAN
+    libelle: WAN mask
     visible_si: wan_mode=fixe
   - id: passerelle
     type: ip
-    libelle: Passerelle de l'opérateur
+    libelle: Provider gateway
     visible_si: wan_mode=fixe
   - id: lan
     type: choix
     source: interfaces
-    libelle: Interface LAN
+    libelle: LAN interface
     requis: true
   - id: lan_ip
     type: ip
-    libelle: Adresse du routeur sur le LAN
+    libelle: Router address on the LAN
     requis: true
   - id: lan_masque
     type: ip
-    libelle: Masque du LAN
+    libelle: LAN mask
     requis: true
     defaut: 255.255.255.0
   - id: dhcp
     type: case
-    libelle: Serveur DHCP pour le LAN
+    libelle: DHCP server for the LAN
     defaut: true
   - id: dns1
     type: ip
-    libelle: Serveur DNS
+    libelle: DNS server
     requis: true
   - id: dns2
     type: ip
-    libelle: Serveur DNS secondaire
+    libelle: Secondary DNS server
   - id: domaine
     type: texte
-    libelle: Domaine donné aux postes (DHCP)
+    libelle: Domain given to the clients (DHCP)
     motif: '^[A-Za-z0-9.-]{0,64}$'
   - id: confirmer
     type: case
-    libelle: Je confirme — les adresses des interfaces WAN et LAN vont changer
+    libelle: I confirm — the addresses of the WAN and LAN interfaces will change
     requis: true
     defaut: false
   - id: enregistrer
     type: case
-    libelle: Enregistrer (write memory)
+    libelle: Save (write memory)
     defaut: false
 etapes:
-  - Paramètres vérifiés
-  - Interfaces WAN et LAN
+  - Parameters checked
+  - WAN and LAN interfaces
   - NAT
-  - DHCP et DNS
-  - Administration limitée au LAN
-  - Enregistrement
+  - DHCP and DNS
+  - Management limited to the LAN
+  - Save
 duree_max: 5m
 executable: run.sh
 compatibilite: [ISR G2, ISR 1000, ISR 4000 (IOS 15.x, IOS-XE)]
 notes: >-
-  En DHCP, la route par défaut vient de l'opérateur (ip address dhcp) ; en
-  fixe, ip route 0.0.0.0 0.0.0.0 <passerelle>. NAT : liste RELAIS-NAT (le
-  LAN) et ip nat inside source list … interface <WAN> overload. « ACL
-  minimale » = access-class RELAIS-GESTION sur line vty 0 15 (administration
-  depuis le LAN seulement) et serveur HTTP coupé : ce n'est pas un pare-feu
-  entrant. Si la session passe par l'interface LAN et que son adresse
-  change, elle tombe : préférer la console.
+  With DHCP, the default route comes from the provider (ip address dhcp);
+  with a static address, ip route 0.0.0.0 0.0.0.0 <gateway>. NAT: list
+  RELAIS-NAT (the LAN) and ip nat inside source list … interface <WAN>
+  overload. « Minimal ACL » = access-class RELAIS-GESTION on line vty 0 15
+  (management from the LAN only) and HTTP server off: this is not an inbound
+  firewall. If the session goes through the LAN interface and its address
+  changes, it drops: prefer the console.

@@ -86,7 +86,7 @@ envoye "install add file flash:$IMG activate commit"
 envoye "y"
 avant "verify /md5 flash:$IMG $MD5" "install add file flash:$IMG activate commit"
 [ "$(grep -c CONNECT "$FAUX_DIR/evenements")" -ge 2 ] || faute "pas de reconnexion après le redémarrage"
-derniere_ligne "2 membre(s) en 17.09.05"
+derniere_ligne "2 member(s) on 17.09.05"
 
 cas "un membre resté en arrière"
 version 17.09.04a 17.09.04a
@@ -97,7 +97,7 @@ version 17.09.05 17.09.04a
 lancer $S $P
 echoue
 etape_ko 8
-derniere_ligne "membre 2"
+derniere_ligne "member 2"
 
 cas "mode BUNDLE refusé"
 version 17.09.04a 17.09.04a BUNDLE cat9k_iosxe.17.09.04a.SPA.bin
@@ -105,7 +105,7 @@ lancer $S $P
 echoue
 etape_ko 2
 pas_envoye_motif "^copy "
-derniere_ligne "bundle-vers-install"
+derniere_ligne "bundle-to-install"
 
 cas "image d'une autre plateforme"
 version 17.09.04a 17.09.04a

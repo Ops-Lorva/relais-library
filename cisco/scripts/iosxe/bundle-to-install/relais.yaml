@@ -1,32 +1,32 @@
-nom: Passer du mode BUNDLE au mode INSTALL
-description: Convertit un Catalyst 9000 démarré sur un .bin (mode BUNDLE) au mode INSTALL, avec l'image déjà en service (install add file … activate commit), puis contrôle le mode au retour.
+nom: BUNDLE to INSTALL mode
+description: Converts a Catalyst 9000 booted on a .bin (BUNDLE mode) to INSTALL mode, with the image already running (install add file … activate commit), then checks the mode when it comes back.
 version: 1.0.0
 public: technicien
 besoin: [equipement]
 parametres:
   - id: acces
     type: identifiant
-    libelle: Identifiant de l'équipement
+    libelle: Device credential
     requis: true
   - id: confirmer
     type: case
-    libelle: Je confirme — l'équipement (toute la pile) va redémarrer
+    libelle: I confirm — the device (the whole stack) will reload
     requis: true
     defaut: false
 etapes:
-  - Paramètres vérifiés
-  - Mode BUNDLE vérifié
-  - Place en flash vérifiée
-  - Config enregistrée
-  - Image installée
-  - Retour en mode INSTALL
+  - Parameters checked
+  - BUNDLE mode checked
+  - Flash space checked
+  - Config saved
+  - Image installed
+  - Back in INSTALL mode
 duree_max: 60m
 executable: run.sh
-compatibilite: [Catalyst 9200, 9300, 9400, 9500 en IOS-XE 16.9 et plus]
+compatibilite: [Catalyst 9200, 9300, 9400, 9500 on IOS-XE 16.9 and later]
 notes: >-
-  Réservé aux Catalyst 9000 (logiciel CAT9K…) : les 3650/3850 se convertissent
-  autrement (request platform software package expand). install add file
-  <.bin en service> activate commit développe les paquets et règle le
-  démarrage sur packages.conf. Si l'équipement revient encore en BUNDLE, le
-  script s'arrête : régler boot system flash:packages.conf puis reload à la
-  main. Il faut au moins la taille du .bin libre en flash.
+  Catalyst 9000 only (CAT9K… software): 3650/3850 switches convert
+  differently (request platform software package expand). install add file
+  <running .bin> activate commit expands the packages and sets the boot to
+  packages.conf. If the device still comes back in BUNDLE mode, the script
+  stops: set boot system flash:packages.conf then reload by hand. At least
+  the size of the .bin must be free in flash.

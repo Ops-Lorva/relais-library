@@ -1,31 +1,31 @@
-nom: Configuration de base
-description: Nom, domaine, utilisateur local, enable secret, bannière, NTP, SSH v2 avec clé RSA 2048, VTY en SSH seul, délai d'inactivité, serveur HTTP coupé.
+nom: Base configuration
+description: Name, domain, local user, enable secret, banner, NTP, SSH v2 with a 2048-bit RSA key, VTY on SSH only, idle timeout, HTTP server off.
 version: 1.0.0
 public: technicien
 besoin: [equipement]
 parametres:
   - id: acces
     type: identifiant
-    libelle: Identifiant actuel de l'équipement
+    libelle: Current device credential
     requis: true
   - id: hostname
     type: texte
-    libelle: Nom de l'équipement
+    libelle: Device name
     requis: true
     motif: '^[A-Za-z][A-Za-z0-9-]{0,62}$'
   - id: domaine
     type: texte
-    libelle: Nom de domaine
+    libelle: Domain name
     requis: true
     motif: '^[A-Za-z0-9.-]+$'
   - id: utilisateur
     type: texte
-    libelle: Utilisateur local (privilège 15)
+    libelle: Local user (privilege 15)
     requis: true
     motif: '^[A-Za-z0-9._-]+$'
   - id: mot_de_passe
     type: mot_de_passe
-    libelle: Mot de passe de l'utilisateur
+    libelle: User password
     requis: true
   - id: enable_secret
     type: mot_de_passe
@@ -33,35 +33,35 @@ parametres:
     requis: true
   - id: banniere
     type: texte
-    libelle: Bannière de connexion
-    aide: 'Une ligne, sans accent ; lettres, chiffres, espace et . _ : / , ( ) + @ = -'
+    libelle: Login banner
+    aide: "One line, no accents; letters, digits, space and . _ : / , ( ) + @ = -"
     motif: '^[A-Za-z0-9 ._:/,()+@=-]{0,200}$'
   - id: ntp
     type: ip
-    libelle: Serveur NTP
+    libelle: NTP server
   - id: exec_timeout
     type: nombre
     min: 1
     max: 60
     defaut: 10
-    libelle: Déconnexion après inactivité (minutes)
+    libelle: Log out after inactivity (minutes)
   - id: enregistrer
     type: case
-    libelle: Enregistrer (write memory)
+    libelle: Save (write memory)
     defaut: false
 etapes:
-  - Paramètres vérifiés
-  - Identité et comptes
+  - Parameters checked
+  - Identity and accounts
   - Services
-  - SSH et lignes
-  - Enregistrement
+  - SSH and lines
+  - Save
 duree_max: 5m
 executable: run.sh
-compatibilite: [IOS 15.0 et plus, IOS-XE]
+compatibilite: [IOS 15.0 and later, IOS-XE]
 notes: >-
-  username … secret et enable secret stockent un hachage (type 5, ou type 9
-  selon la version). ip domain-name est accepté par IOS-XE 16 et plus, qui
-  l'affiche « ip domain name ». Des clés RSA existantes sont conservées. Les
-  lignes VTY passent en login local et SSH seul : refusé si le script passe
-  par telnet. line vty 0 15 : les routeurs n'ont souvent que 0 4, les
-  lignes 5 à 15 sont alors créées.
+  username … secret and enable secret store a hash (type 5, or type 9
+  depending on the version). ip domain-name is accepted by IOS-XE 16 and
+  later, which shows it as « ip domain name ». Existing RSA keys are kept.
+  The VTY lines switch to login local and SSH only: refused if the script
+  runs over telnet. line vty 0 15: routers often only have 0 4, lines 5 to
+  15 are then created.

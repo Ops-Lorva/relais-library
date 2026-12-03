@@ -65,7 +65,7 @@ Total Mac Addresses for this criterion: 0
 IOS
 lancer $S RELAIS_PARAM_MAC=0000-5e00-5301
 echoue
-derniere_ligne "introuvable"
+derniere_ligne "not found"
 
 cas "adresse invalide"
 lancer $S RELAIS_PARAM_MAC=zz:00

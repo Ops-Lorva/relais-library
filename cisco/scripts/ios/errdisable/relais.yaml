@@ -1,12 +1,12 @@
-nom: Ports en err-disabled
-description: Liste les ports en err-disabled et leur cause, remet un port en service, ou règle la remise en service automatique par cause.
+nom: Err-disabled ports
+description: Lists the err-disabled ports and their cause, brings a port back into service, or sets the automatic recovery per cause.
 version: 1.0.0
 public: technicien
 besoin: [equipement]
 parametres:
   - id: acces
     type: identifiant
-    libelle: Identifiant de l'équipement
+    libelle: Device credential
     requis: true
   - id: action
     type: choix
@@ -17,35 +17,35 @@ parametres:
     type: choix
     source: script
     multiple: true
-    libelle: Ports à remettre en service
+    libelle: Ports to bring back into service
     visible_si: action=reactiver
   - id: causes
     type: choix
     options: [bpduguard, psecure-violation, link-flap, udld, loopback, dhcp-rate-limit, arp-inspection, storm-control]
     multiple: true
-    libelle: Causes à récupérer automatiquement
+    libelle: Causes to recover automatically
     visible_si: action=recuperation_auto
   - id: intervalle
     type: nombre
     min: 30
     max: 86400
     defaut: 300
-    libelle: Délai avant remise en service (secondes)
+    libelle: Delay before recovery (seconds)
     visible_si: action=recuperation_auto
   - id: enregistrer
     type: case
-    libelle: Enregistrer (write memory)
+    libelle: Save (write memory)
     defaut: false
 etapes:
-  - Équipement joint
-  - Ports en err-disabled relevés
-  - Action faite
-  - Enregistrement
+  - Device reached
+  - Err-disabled ports listed
+  - Action done
+  - Save
 duree_max: 5m
 executable: run.sh
-compatibilite: [Catalyst IOS 12.2 et plus, Catalyst IOS-XE]
+compatibilite: [Catalyst IOS 12.2 and later, Catalyst IOS-XE]
 notes: >-
-  Remettre en service = shutdown puis no shutdown. Si la cause est toujours là
-  (boucle, switch non autorisé sur un port BPDU Guard…), le port retombe.
-  Les causes proposées existent sur la plupart des Catalyst ; une cause
-  inconnue de la plateforme est refusée.
+  Back into service = shutdown then no shutdown. If the cause is still there
+  (loop, unauthorised switch on a BPDU Guard port…), the port goes down
+  again. The causes offered exist on most Catalyst switches; a cause unknown
+  to the platform is refused.

@@ -1,59 +1,59 @@
-nom: Pousser une configuration
-description: Envoie un fichier de configuration de la bibliothèque, servi par le boîtier en TFTP ou HTTP, dans la startup-config (remplacée) ou la running-config (fusionnée). Sauvegarde l'ancienne config sur le boîtier avant.
+nom: Push a configuration
+description: Sends a configuration file from the library, served by the box over TFTP or HTTP, to the startup-config (replaced) or the running-config (merged). Backs up the old config to the box first.
 version: 1.0.0
 public: technicien
 besoin: [equipement]
 parametres:
   - id: acces
     type: identifiant
-    libelle: Identifiant de l'équipement
+    libelle: Device credential
     requis: true
   - id: config
     type: fichier
-    libelle: Configuration à pousser
+    libelle: Configuration to push
     requis: true
   - id: cible
     type: choix
     options: [startup-config, running-config]
     defaut: startup-config
     libelle: Destination
-    aide: startup-config est remplacée ; running-config reçoit les lignes en plus (fusion, rien n'est retiré).
+    aide: startup-config is replaced; running-config gets the extra lines (merge, nothing is removed).
   - id: protocole
     type: choix
     options: [tftp, http]
     defaut: tftp
-    libelle: Protocole de copie
+    libelle: Copy protocol
   - id: confirmer
     type: case
-    libelle: Je confirme l'envoi de cette configuration sur l'équipement
+    libelle: I confirm sending this configuration to the device
     requis: true
     defaut: false
   - id: enregistrer
     type: case
-    libelle: Enregistrer après la fusion (write memory)
+    libelle: Save after the merge (write memory)
     defaut: false
     visible_si: cible=running-config
   - id: recharger
     type: case
-    libelle: Redémarrer l'équipement sur la nouvelle startup-config
+    libelle: Reload the device on the new startup-config
     defaut: false
     visible_si: cible=startup-config
   - id: ip_boitier
     type: ip
-    libelle: Adresse du boîtier vue de l'équipement
-    aide: Vide = déduite automatiquement (adresse SSH, ou première interface active en console).
+    libelle: Box address as seen from the device
+    aide: Empty = found automatically (SSH address, or first active interface on the console).
 etapes:
-  - Paramètres vérifiés
-  - Équipement joint
-  - Config actuelle sauvegardée
-  - Configuration copiée
-  - Enregistrement ou redémarrage
+  - Parameters checked
+  - Device reached
+  - Current config backed up
+  - Configuration copied
+  - Save or reload
 duree_max: 15m
 executable: run.sh
-compatibilite: [IOS 12.2 et plus, IOS-XE]
+compatibilite: [IOS 12.2 and later, IOS-XE]
 notes: >-
-  La copie vers running-config est une fusion (copy … running-config) : les
-  lignes absentes du fichier restent en place ; pour un remplacement complet,
-  voir remplacer-config. La copie HTTP demande un client HTTP dans l'IOS
-  (présent depuis IOS 12.2 sur la plupart des plateformes). En console,
-  l'équipement doit déjà avoir une adresse IP active pour joindre le boîtier.
+  Copying to the running-config is a merge (copy … running-config): lines
+  missing from the file stay in place; for a full replacement, see replace-
+  config. The HTTP copy needs an HTTP client in IOS (present since IOS 12.2
+  on most platforms). On the console, the device must already have an active
+  IP address to reach the box.

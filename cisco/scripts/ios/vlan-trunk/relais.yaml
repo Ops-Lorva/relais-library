@@ -1,55 +1,55 @@
-nom: VLAN et trunk
-description: Crée un VLAN (numéro et nom) et l'ajoute aux trunks 802.1Q choisis, avec VLAN natif ; ou remplace la liste des VLAN autorisés.
+nom: VLAN and trunk
+description: Creates a VLAN (number and name) and adds it to the chosen 802.1Q trunks, with a native VLAN; or replaces the list of allowed VLANs.
 version: 1.0.0
 public: technicien
 besoin: [equipement]
 parametres:
   - id: acces
     type: identifiant
-    libelle: Identifiant de l'équipement
+    libelle: Device credential
     requis: true
   - id: vlan
     type: vlan
-    libelle: VLAN à créer
+    libelle: VLAN to create
     requis: true
   - id: nom_vlan
     type: texte
-    libelle: Nom du VLAN
+    libelle: VLAN name
     motif: '^[A-Za-z0-9_-]{1,32}$'
   - id: trunks
     type: choix
     source: interfaces
     multiple: true
-    libelle: Ports en trunk 802.1Q
+    libelle: 802.1Q trunk ports
   - id: autorises
     type: choix
     options: [ajouter, remplacer]
     defaut: ajouter
-    libelle: VLAN autorisés sur les trunks
-    aide: « ajouter » ajoute ce VLAN à la liste existante ; « remplacer » écrase la liste.
+    libelle: Allowed VLANs on the trunks
+    aide: « ajouter » adds this VLAN to the existing list; « remplacer » overwrites the list.
   - id: vlans_autorises
     type: texte
-    libelle: Liste complète des VLAN autorisés
+    libelle: Full list of allowed VLANs
     motif: '^[0-9]+(-[0-9]+)?(,[0-9]+(-[0-9]+)?)*$'
     visible_si: autorises=remplacer
   - id: vlan_natif
     type: vlan
-    libelle: VLAN natif
+    libelle: Native VLAN
   - id: enregistrer
     type: case
-    libelle: Enregistrer (write memory)
+    libelle: Save (write memory)
     defaut: false
 etapes:
-  - Paramètres vérifiés
-  - VLAN créé
-  - Trunks configurés
-  - Enregistrement
+  - Parameters checked
+  - VLAN created
+  - Trunks configured
+  - Save
 duree_max: 5m
 executable: run.sh
-compatibilite: [Catalyst IOS 12.2 et plus, Catalyst IOS-XE]
+compatibilite: [Catalyst IOS 12.2 and later, Catalyst IOS-XE]
 notes: >-
-  Refusé si le switch est client VTP (les VLAN se créent sur le serveur).
-  switchport trunk encapsulation dot1q n'existe que sur les plateformes qui
-  savent faire de l'ISL (3560, 3750, 4500…) : ailleurs, la ligne refusée est
-  ignorée. « remplacer » écrase switchport trunk allowed vlan : un VLAN oublié
-  est coupé sur le trunk.
+  Refused if the switch is a VTP client (VLANs are created on the server).
+  switchport trunk encapsulation dot1q only exists on platforms that can do
+  ISL (3560, 3750, 4500…): elsewhere, the refused line is ignored. «
+  remplacer » overwrites switchport trunk allowed vlan: a forgotten VLAN is
+  cut on the trunk.

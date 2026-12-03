@@ -1,34 +1,33 @@
-nom: Remise à zéro
-description: Efface la configuration (write erase) et, au choix, la base des VLAN (vlan.dat), puis redémarre l'équipement, après avoir fait retaper son nom.
+nom: Factory reset
+description: Erases the configuration (write erase) and, optionally, the VLAN database (vlan.dat), then reloads the device, after having its name typed again.
 version: 1.0.0
 public: technicien
 besoin: [console]
 parametres:
   - id: acces
     type: identifiant
-    libelle: Identifiant de l'équipement
+    libelle: Device credential
     requis: true
   - id: hostname
     type: texte
-    libelle: Retaper le nom de l'équipement pour confirmer
+    libelle: Type the device name again to confirm
     requis: true
     motif: '^[A-Za-z0-9._-]{1,63}$'
   - id: vlan_dat
     type: case
-    libelle: Effacer aussi les VLAN (flash:vlan.dat)
+    libelle: "Also erase the VLANs (flash:vlan.dat)"
     defaut: true
 etapes:
-  - Paramètres vérifiés
-  - Équipement reconnu
-  - Configuration effacée
-  - VLAN effacés
-  - Redémarrage
+  - Parameters checked
+  - Device recognised
+  - Configuration erased
+  - VLANs erased
+  - Reload
 duree_max: 10m
 executable: run.sh
-compatibilite: [IOS 12.2 et plus, IOS-XE]
+compatibilite: [IOS 12.2 and later, IOS-XE]
 notes: >-
-  write erase efface la startup-config ; au redémarrage, « Save? » reçoit
-  « no ». Les images et les autres fichiers de la flash restent. Sur un
-  routeur, vlan.dat n'existe pas : l'étape est sautée. Par la console
-  seulement : après la remise à zéro, l'équipement n'est plus joignable par
-  le réseau.
+  write erase erases the startup-config; at reload, « Save? » gets « no ».
+  Images and other flash files stay. On a router, vlan.dat does not exist:
+  the step is skipped. Console only: after the reset, the device can no
+  longer be reached over the network.

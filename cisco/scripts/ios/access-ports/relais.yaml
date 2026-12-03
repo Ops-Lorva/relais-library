@@ -1,12 +1,12 @@
-nom: Ports d'accès
-description: Passe des ports en accès — VLAN de données et de voix, description, PortFast et BPDU Guard. Refuse un port en trunk sauf forçage.
+nom: Access ports
+description: Sets ports to access mode — data and voice VLAN, description, PortFast and BPDU Guard. Refuses a trunk port unless forced.
 version: 1.0.0
 public: technicien
 besoin: [equipement]
 parametres:
   - id: acces
     type: identifiant
-    libelle: Identifiant de l'équipement
+    libelle: Device credential
     requis: true
   - id: ports
     type: choix
@@ -16,11 +16,11 @@ parametres:
     requis: true
   - id: vlan
     type: vlan
-    libelle: VLAN de données
+    libelle: Data VLAN
     requis: true
   - id: vlan_voix
     type: vlan
-    libelle: VLAN voix
+    libelle: Voice VLAN
   - id: description
     type: texte
     libelle: Description
@@ -35,21 +35,21 @@ parametres:
     defaut: true
   - id: forcer
     type: case
-    libelle: Modifier aussi les ports en trunk
+    libelle: Also change trunk ports
     defaut: false
   - id: enregistrer
     type: case
-    libelle: Enregistrer (write memory)
+    libelle: Save (write memory)
     defaut: false
 etapes:
-  - Paramètres vérifiés
-  - Ports et VLAN contrôlés
-  - Ports configurés
-  - Enregistrement
+  - Parameters checked
+  - Ports and VLANs checked
+  - Ports configured
+  - Save
 duree_max: 5m
 executable: run.sh
-compatibilite: [Catalyst IOS 12.2 et plus, Catalyst IOS-XE]
+compatibilite: [Catalyst IOS 12.2 and later, Catalyst IOS-XE]
 notes: >-
-  Le VLAN doit exister (show vlan id). Un port vu en trunk (Administrative
-  Mode) est refusé sans forçage, pour ne pas couper une liaison montante.
-  spanning-tree portfast affiche un avertissement normal sur les Catalyst.
+  The VLAN must exist (show vlan id). A port seen as a trunk (Administrative
+  Mode) is refused unless forced, so as not to cut an uplink. spanning-tree
+  portfast prints a normal warning on Catalyst switches.

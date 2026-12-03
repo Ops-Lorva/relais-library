@@ -101,10 +101,10 @@ envoye "no boot system"
 envoye "$BOOT"
 envoye "write memory"
 avant "verify /md5 flash:$NEUVE $MD5" "$BOOT"
-envoye_motif "^copy running-config tftp://192\.0\.2\.10/sw-test-[0-9]{8}-[0-9]{4}-avant-ios\.cfg$"
+envoye_motif "^copy running-config tftp://192\.0\.2\.10/sw-test-[0-9]{8}-[0-9]{4}-before-ios\.cfg$"
 avant "end" "write memory"
 pas_envoye "reload"
-sortie_contient "à la main"
+sortie_contient "by hand"
 
 cas "place insuffisante"
 switch2960
@@ -114,7 +114,7 @@ lancer $S $P
 echoue
 etape_ko 3
 pas_envoye_motif "^copy http"
-derniere_ligne "place insuffisante"
+derniere_ligne "not enough space"
 
 cas "MD5 faux : refus avant boot system"
 switch2960
@@ -133,7 +133,7 @@ etape_ko 5
 pas_envoye_motif "boot system"
 pas_envoye "write memory"
 pas_envoye "reload"
-derniere_ligne "empreinte"
+derniere_ligne "hash"
 
 cas "mode INSTALL refusé"
 scenario <<'IOS'
@@ -160,7 +160,7 @@ lancer $S $P
 echoue
 etape_ko 2
 pas_envoye_motif "^copy "
-derniere_ligne "pile"
+derniere_ligne "stack"
 
 cas "double superviseur refusé"
 scenario <<'IOS'
@@ -177,7 +177,7 @@ lancer $S RELAIS_PARAM_IMAGE=cat4500e-universalk9.SPA.03.11.07.E.152-7.E7.bin RE
 echoue
 etape_ko 2
 pas_envoye_motif "^copy "
-derniere_ligne "superviseur"
+derniere_ligne "supervisor"
 
 cas "plateforme différente sans forçage"
 switch2960
@@ -266,7 +266,7 @@ flash 60145664
 lancer $S RELAIS_PARAM_IMAGE=c2960x-universalk9-mz.152-7.E8.bin RELAIS_PARAM_IMAGE_MD5=$MD5 RELAIS_PARAM_IMAGE_TAILLE=1000
 echoue
 pas_envoye_motif "^copy "
-derniere_ligne "déjà"
+derniere_ligne "already"
 
 cas "refus sans empreinte MD5"
 lancer $S RELAIS_PARAM_IMAGE=$NEUVE

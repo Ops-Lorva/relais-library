@@ -1,48 +1,48 @@
-nom: Mettre à jour en mode INSTALL
-description: Copie une image IOS-XE depuis le boîtier, vérifie l'empreinte, l'installe sur toute la pile (install add file … activate commit), attend le redémarrage et contrôle la version de chaque membre.
+nom: Upgrade in INSTALL mode
+description: Copies an IOS-XE image from the box, checks the hash, installs it on the whole stack (install add file … activate commit), waits for the reload and checks the version of each member.
 version: 1.0.0
 public: technicien
 besoin: [equipement]
 parametres:
   - id: acces
     type: identifiant
-    libelle: Identifiant de l'équipement
+    libelle: Device credential
     requis: true
   - id: image
     type: fichier
-    libelle: Image IOS-XE (.bin)
+    libelle: IOS-XE image (.bin)
     requis: true
   - id: protocole
     type: choix
     options: [http, tftp]
     defaut: http
-    libelle: Protocole de copie
+    libelle: Copy protocol
   - id: confirmer
     type: case
-    libelle: Je confirme — toute la pile va redémarrer
+    libelle: I confirm — the whole stack will reload
     requis: true
     defaut: false
   - id: ip_boitier
     type: ip
-    libelle: Adresse du boîtier vue de l'équipement
-    aide: Vide = déduite automatiquement (adresse SSH, ou première interface active en console).
+    libelle: Box address as seen from the device
+    aide: Empty = found automatically (SSH address, or first active interface on the console).
 etapes:
-  - Paramètres vérifiés
-  - Mode INSTALL et plateforme vérifiés
-  - Place en flash vérifiée
-  - Config sauvegardée
-  - Image copiée et vérifiée
-  - Image installée
-  - Redémarrage et retour
-  - Versions contrôlées
+  - Parameters checked
+  - INSTALL mode and platform checked
+  - Flash space checked
+  - Config backed up
+  - Image copied and checked
+  - Image installed
+  - Reload and return
+  - Versions checked
 duree_max: 120m
 executable: run.sh
-compatibilite: [Catalyst 9200, 9300, 9400, 9500 en IOS-XE 16.9 et plus, mode INSTALL]
+compatibilite: [Catalyst 9200, 9300, 9400, 9500 on IOS-XE 16.9 and later, INSTALL mode]
 notes: >-
-  Refusé en mode BUNDLE (voir bundle-vers-install). Le nom de l'image doit
-  commencer comme le logiciel en service (cat9k_iosxe, cat9k_lite_iosxe pour
-  les 9200). Il faut deux fois la taille de l'image libre en flash (l'image
-  et ses paquets). install add … activate commit redémarre toute la pile
-  sans autre question que « [y/n] », et propage l'image aux membres. La
-  version de chaque membre est lue au retour (show version). Penser ensuite
-  à nettoyage-install. Ne met pas à jour le ROMMON.
+  Refused in BUNDLE mode (see bundle-to-install). The image name must start
+  like the running software (cat9k_iosxe, cat9k_lite_iosxe for the 9200).
+  Twice the image size must be free in flash (the image and its packages).
+  install add … activate commit reloads the whole stack with no other
+  question than « [y/n] », and spreads the image to the members. The version
+  of each member is read on return (show version). Run install-cleanup
+  afterwards. Does not upgrade the ROMMON.

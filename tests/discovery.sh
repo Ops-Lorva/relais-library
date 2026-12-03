@@ -243,8 +243,8 @@ SH
 
 # decouvrir [OPTION…] : lance run.sh avec les faux outils ; le rapport va
 # dans $FAUX_DIR/rapport.md. Variables d'environnement en tête : VAR=VALEUR.
+# shellcheck disable=SC2034 # CODE est lu par outils.sh
 decouvrir() {
-	# shellcheck disable=SC2034 # CODE est lu par outils.sh
 	CODE=0
 	# shellcheck disable=SC2086 # ENV_EN_PLUS : VAR=VALEUR séparés par des espaces
 	env PATH="$FAUX_DIR/bin:$PATH" ${ENV_EN_PLUS:-} sh "$RACINE/$S/run.sh" \

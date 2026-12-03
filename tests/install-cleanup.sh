@@ -48,7 +48,7 @@ lancer $S
 reussi
 envoye "n"
 pas_envoye "y"
-derniere_ligne "aperçu"
+derniere_ligne "preview"
 
 cas "rien à supprimer"
 scenario <<'IOS'
@@ -65,7 +65,7 @@ SUCCESS: install_remove Fri Dec  3 10:00:10 UTC 2026
 IOS
 lancer $S RELAIS_PARAM_CONFIRMER=true
 reussi
-derniere_ligne "rien à supprimer"
+derniere_ligne "nothing to delete"
 
 cas "mode BUNDLE refusé"
 scenario <<'IOS'

@@ -172,7 +172,7 @@ def verifier_manifeste(racine, dossier, fautes):
 def verifier_secrets(declares, code, exe, fautes):
     """Un secret (paramètre mot_de_passe, _PASS ou _ENABLE d'un identifiant,
     et toute variable shell qui en est tirée) ne passe jamais par echo,
-    printf, echec, ni par cmd, conf, dialogue ou relais_envoyer : seulement
+    printf, fail, ni par cmd, conf, dialog ou relais_envoyer : seulement
     par conf_secret ou relais_envoyer_secret."""
     secrets = set()
     for pid, p in declares.items():
@@ -191,7 +191,7 @@ def verifier_secrets(declares, code, exe, fautes):
                 secrets.add(m.group(1))
         if len(secrets) == avant:
             break
-    interdit = re.compile(r"\b(echo|printf|echec|cmd|conf|dialogue|relais_envoyer)\b(?!_secret)")
+    interdit = re.compile(r"\b(echo|printf|fail|cmd|conf|dialog|relais_envoyer)\b(?!_secret)")
     for n, l in enumerate(code.splitlines(), 1):
         if l.lstrip().startswith("#"):
             continue
@@ -206,10 +206,10 @@ def verifier_secrets(declares, code, exe, fautes):
 INJECTIONS = ["a\nb", "a\rb", "a\x00b", "a\tb", "a\x1bb", "a?b", "a|b", "a\n"]
 # Paramètres pris tels quels par l'exécutable : validés par une aide.
 VALIDES_PAR = {
-    "nombre": r"nombre_sur", "vlan": r"nombre_sur",
-    "texte": r"texte_sur", "mot_de_passe": r"texte_sur", "ip": r"texte_sur",
-    "reseau": r"texte_sur", "fichier": r"texte_sur",
-    "interface": r"ports\b|texte_sur",
+    "nombre": r"safe_number", "vlan": r"safe_number",
+    "texte": r"safe_text", "mot_de_passe": r"safe_text", "ip": r"safe_text",
+    "reseau": r"safe_text", "fichier": r"safe_text",
+    "interface": r"ports\b|safe_text",
 }
 
 
@@ -233,14 +233,14 @@ def verifier_motif(nom, p, fautes):
 
 
 def verifier_entrees(declares, code, exe, fautes):
-    """Chaque lecture d'un paramètre libre passe par texte_sur, nombre_sur
+    """Chaque lecture d'un paramètre libre passe par safe_text, safe_number
     ou ports (listes de ports), sur la même ligne."""
     lignes = [l for l in code.splitlines() if not l.lstrip().startswith("#")]
     for pid, p in declares.items():
         verifier_motif(pid, p, fautes)
         t = p.get("type")
         if t == "choix":
-            aide = r"ports\b|texte_sur" if p.get("source") else None
+            aide = r"ports\b|safe_text" if p.get("source") else None
         else:
             aide = VALIDES_PAR.get(t)
         if aide is None:
@@ -249,7 +249,7 @@ def verifier_entrees(declares, code, exe, fautes):
         if t == "fichier":
             noms += [f"RELAIS_PARAM_{pid.upper()}_MD5", f"RELAIS_PARAM_{pid.upper()}_TAILLE"]
         for v in noms:
-            aide_v = r"nombre_sur" if v.endswith("_TAILLE") else aide
+            aide_v = r"safe_number" if v.endswith("_TAILLE") else aide
             for l in lignes:
                 if re.search(rf"\b{v}\b", l) and not re.search(aide_v, l):
                     fautes.append(f"paramètre {pid} : lu sans {aide_v.replace(chr(92) + 'b', '')} ({v}) : {l.strip()}")

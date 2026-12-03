@@ -28,7 +28,7 @@ envoye "show spanning-tree summary"
 envoye "show power inline"
 envoye "show logging"
 envoye "show environment"
-sortie_contient "1 connecté(s), 1 déconnecté(s), 1 en err-disabled, 1 désactivé(s)"
+sortie_contient "1 connected, 1 not connected, 1 err-disabled, 1 disabled"
 sortie_contient "Version 15.2(7)E8"
 
 cas "connexion impossible"

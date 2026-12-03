@@ -1,12 +1,12 @@
-nom: Switch cœur — configuration type
+nom: Core switch — configuration template
 fichier: core-switch-base.cfg
 type: config
-compatibilite: [Catalyst 3650, 3850, 9300 (IOS-XE), Catalyst 3560-X/3750-X (IOS 15.x, licence ipbase ou supérieure)]
+compatibilite: [Catalyst 3650, 3850, 9300 (IOS-XE), Catalyst 3560-X/3750-X (IOS 15.x, ipbase licence or higher)]
 notes: >-
-  À adapter avant envoi : nom, plan d'adressage, ports, relais DHCP et
-  secrets (à décommenter). Routage inter-VLAN (ip routing, SVI 10, 20 et
-  99), racine spanning-tree des VLAN 1-4094, trunks Gi1/0/1-2 vers les
-  switchs d'accès, port routé Gi1/0/48 vers le routeur (198.51.100.0/30) et
-  route par défaut. ip helper-address relaie le DHCP vers un serveur ; sans
-  serveur, voir routeur-isr-base. Sur 3560/3750, ajouter switchport trunk
-  encapsulation dot1q avant switchport mode trunk.
+  To adapt before sending: name, addressing plan, ports, DHCP relay and
+  secrets (to uncomment). Inter-VLAN routing (ip routing, SVIs 10, 20 and
+  99), spanning-tree root for VLANs 1-4094, trunks Gi1/0/1-2 to the access
+  switches, routed port Gi1/0/48 to the router (198.51.100.0/30) and default
+  route. ip helper-address relays DHCP to a server; without a server, see
+  isr-router-base. On 3560/3750, add switchport trunk encapsulation dot1q
+  before switchport mode trunk.

@@ -23,7 +23,7 @@ errdis
 lancer $S RELAIS_PARAM_ACTION=etat
 reussi
 envoye "show errdisable recovery"
-sortie_contient "2 port(s) en err-disabled"
+sortie_contient "2 err-disabled port(s)"
 pas_envoye "configure terminal"
 
 cas "réactiver un port"

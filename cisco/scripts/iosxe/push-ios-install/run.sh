@@ -1,96 +1,96 @@
 #!/bin/sh
-# Mettre à jour en mode INSTALL (Catalyst 9000, IOS-XE) : copie, verify /md5,
-# install add … activate commit, retour, versions par membre.
+# Upgrade in INSTALL mode (Catalyst 9000, IOS-XE): copy, verify /md5,
+# install add … activate commit, return, versions per member.
 set -eu
 LC_ALL=C
 export LC_ALL
 exec 3>&1
-. "${RELAIS_AIDE:?RELAIS_AIDE absent : bibliothèque d'aide introuvable}"
+. "${RELAIS_AIDE:?RELAIS_AIDE missing: helper library not found}"
 
-courante=1
-ok() { echo "@etape $1 ok ${2:-}" >&3; courante=$(($1 + 1)); }
-echec() { echo "@etape $courante ko $*" >&3; echo "$*" >&2; exit 1; }
-vrai() { case ${1:-} in true | 1 | oui | yes | on) return 0 ;; *) return 1 ;; esac; }
+current=1
+ok() { echo "@etape $1 ok ${2:-}" >&3; current=$(($1 + 1)); }
+fail() { echo "@etape $current ko $*" >&3; echo "$*" >&2; exit 1; }
+is_true() { case ${1:-} in true | 1 | oui | yes | on) return 0 ;; *) return 1 ;; esac; }
 
-# texte_sur NOM VALEUR MAX [JEU] : rend VALEUR si elle ne dépasse pas MAX
-# caractères et ne contient que la liste blanche du JEU (jamais de caractère
-# de contrôle, de « ? », de « # » ni de « | ») ; sinon échec, sans afficher
-# la valeur. Vide accepté (paramètre facultatif).
-texte_sur() {
+# safe_text NAME VALUE MAX [SET] : returns VALUE if it is at most MAX
+# characters long and only uses the SET allow-list (never a control
+# character, « ? », « # » or « | »); otherwise fails, without showing the
+# value. Empty is accepted (optional parameter).
+safe_text() {
 	_v=$2
-	case ${4:-nom} in
-	nom) _jeu='A-Za-z0-9._-' _quoi="lettres sans accent, chiffres, . _ -" ;;
-	phrase) _jeu='A-Za-z0-9 ._:/,()+@=-' _quoi="lettres sans accent, chiffres, espace et . _ : / , ( ) + @ = -" ;;
-	secret) _jeu='A-Za-z0-9!$%&*+,./:;<=>@^_{}~-' _quoi="lettres sans accent, chiffres et ! \$ % & * + , . / : ; < = > @ ^ _ { } ~ -" ;;
-	liste) _jeu='0-9,-' _quoi="chiffres, virgules et tirets" ;;
-	ip) _jeu='0-9.' _quoi="une adresse IPv4" ;;
-	hex) _jeu='0-9a-fA-F' _quoi="des chiffres hexadécimaux" ;;
-	mac) _jeu='0-9a-fA-F:.-' _quoi="une adresse MAC" ;;
-	*) echec "$1 : jeu de caractères inconnu" ;;
+	case ${4:-name} in
+	name) _set='A-Za-z0-9._-' _what="letters without accents, digits, . _ -" ;;
+	phrase) _set='A-Za-z0-9 ._:/,()+@=-' _what="letters without accents, digits, space and . _ : / , ( ) + @ = -" ;;
+	secret) _set='A-Za-z0-9!$%&*+,./:;<=>@^_{}~-' _what="letters without accents, digits and ! \$ % & * + , . / : ; < = > @ ^ _ { } ~ -" ;;
+	list) _set='0-9,-' _what="digits, commas and dashes" ;;
+	ip) _set='0-9.' _what="an IPv4 address" ;;
+	hex) _set='0-9a-fA-F' _what="hexadecimal digits" ;;
+	mac) _set='0-9a-fA-F:.-' _what="a MAC address" ;;
+	*) fail "$1: unknown character set" ;;
 	esac
-	[ "${#_v}" -le "$3" ] || echec "$1 : plus de $3 caractères"
-	case $_v in *[!$_jeu]*) echec "$1 : caractère refusé ($_quoi attendus)" ;; esac
+	[ "${#_v}" -le "$3" ] || fail "$1: more than $3 characters"
+	case $_v in *[!$_set]*) fail "$1: character refused ($_what expected)" ;; esac
 	if [ "${4:-}" = ip ] && [ -n "$_v" ]; then
 		printf '%s\n' "$_v" | awk -F. 'NF != 4 {exit 1} {for (i = 1; i <= 4; i++) if ($i == "" || $i > 255) exit 1}' ||
-			echec "$1 : adresse IPv4 invalide"
+			fail "$1: invalid IPv4 address"
 	fi
 	printf '%s\n' "$_v"
 }
 
-# nombre_sur NOM VALEUR MIN MAX : rend VALEUR si c'est un entier de MIN à
-# MAX ; vide accepté (paramètre facultatif).
-nombre_sur() {
+# safe_number NAME VALUE MIN MAX : returns VALUE if it is an integer from
+# MIN to MAX; empty is accepted (optional parameter).
+safe_number() {
 	[ -n "$2" ] || return 0
-	case $2 in *[!0-9]*) echec "$1 : nombre attendu" ;; esac
-	[ "${#2}" -le 12 ] && [ "$2" -ge "$3" ] && [ "$2" -le "$4" ] || echec "$1 : hors de $3 à $4"
+	case $2 in *[!0-9]*) fail "$1: number expected" ;; esac
+	[ "${#2}" -le 12 ] && [ "$2" -ge "$3" ] && [ "$2" -le "$4" ] || fail "$1: outside $3 to $4"
 	printf '%s\n' "$2"
 }
 
-# cmd LIGNE [DÉLAI] [AFFICHAGE] : envoie une commande, rend la sortie jusqu'à
-# l'invite. Avec AFFICHAGE (ligne qui contient un secret, masqué), la ligne
-# part par relais_envoyer_secret et seul AFFICHAGE apparaît dans les messages.
+# cmd LINE [TIMEOUT] [DISPLAY] : sends a command, returns the output up to
+# the prompt. With DISPLAY (the line holds a secret, masked), the line goes
+# through relais_envoyer_secret and only DISPLAY appears in the messages.
 cmd() {
 	if [ -n "${3:-}" ]; then
 		relais_envoyer_secret "$1"
 	else
 		relais_envoyer "$1"
 	fi
-	relais_attendre_invite '[>#] *$' "${2:-60}" || echec "pas de réponse de l'équipement à « ${3:-$1} »"
+	relais_attendre_invite '[>#] *$' "${2:-60}" || fail "no answer from the device to « ${3:-$1} »"
 }
 
-# conf LIGNE : ligne de configuration, refusée → échec.
+# conf LINE : configuration line; refused → failure.
 conf() {
 	_s=$(cmd "$1")
 	case $_s in
-	*"% Invalid input"* | *"% Incomplete command"* | *"% Ambiguous command"*) echec "commande refusée par l'équipement : $1" ;;
+	*"% Invalid input"* | *"% Incomplete command"* | *"% Ambiguous command"*) fail "command refused by the device: $1" ;;
 	esac
 }
 
-# conf_secret LIGNE AFFICHAGE : comme conf, pour une ligne qui contient un
-# secret ; la sortie (écho compris) est jetée, seul AFFICHAGE est montré.
+# conf_secret LINE DISPLAY : like conf, for a line that holds a secret; the
+# output (echo included) is dropped, only DISPLAY is shown.
 conf_secret() {
 	_s=$(cmd "$1" 60 "$2")
 	case $_s in
-	*"% Invalid input"* | *"% Incomplete command"* | *"% Ambiguous command"*) echec "commande refusée par l'équipement : $2" ;;
+	*"% Invalid input"* | *"% Incomplete command"* | *"% Ambiguous command"*) fail "command refused by the device: $2" ;;
 	esac
 }
 
-# dialogue LIGNE [OUI_NON] [DÉLAI] : envoie une commande et répond aux
-# questions d'IOS (Entrée pour « […]? » et « [confirm] », jamais pour un
-# effacement ; OUI_NON pour « [yes/no] »), jusqu'à l'invite.
-dialogue() {
+# dialog LINE [YES_NO] [TIMEOUT] : sends a command and answers the IOS
+# questions (Enter for « […]? » and « [confirm] », never for an erase;
+# YES_NO for « [yes/no] »), up to the prompt.
+dialog() {
 	relais_envoyer "$1"
 	_tout=
 	while :; do
 		_m=$(relais_attendre_invite '(\]\?|\[confirm\]|\[yes/no\]:?|[>#]) *$' "${3:-120}") ||
-			echec "pas de réponse de l'équipement à « $1 »"
+			fail "no answer from the device to « $1 »"
 		_tout="$_tout$_m
 "
 		_der=$(printf '%s\n' "$_m" | awk 'NF {l = $0} END {print l}')
 		case $_der in
 		*[Ee]rase*) relais_envoyer n ;;
 		*'[yes/no]'*)
-			[ -n "${2:-}" ] || echec "question inattendue : $_der"
+			[ -n "${2:-}" ] || fail "unexpected question: $_der"
 			relais_envoyer "$2"
 			;;
 		*'[confirm]'* | *']?'*) relais_envoyer "" ;;
@@ -100,9 +100,9 @@ dialogue() {
 	printf '%s' "$_tout"
 }
 
-# adresse_boitier : adresse du boîtier vue de l'équipement.
-adresse_boitier() {
-	_ip=$(texte_sur "adresse du boîtier" "${RELAIS_PARAM_IP_BOITIER:-}" 15 ip)
+# box_address : address of the box as seen from the device.
+box_address() {
+	_ip=$(safe_text "box address" "${RELAIS_PARAM_IP_BOITIER:-}" 15 ip)
 	if [ -n "$_ip" ]; then
 		echo "$_ip"
 		return
@@ -111,21 +111,21 @@ adresse_boitier() {
 	console:*)
 		_ip=$(cmd "show ip interface brief" |
 			awk '$2 ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/ && $5 == "up" && $6 == "up" {print $2; exit}')
-		[ -n "$_ip" ] || echec "aucune adresse IP active sur l'équipement : copie TFTP/HTTP impossible depuis le boîtier"
+		[ -n "$_ip" ] || fail "no active IP address on the device: TFTP/HTTP copy from the box impossible"
 		relais_ip_vers "$_ip"
 		;;
 	*) relais_ip_vers "${RELAIS_CONNEXION#*:}" ;;
 	esac
 }
 
-# installer COMMANDE RÉPONSE : commande install, répond RÉPONSE (y ou n) à
-# « [y/n] », rend la sortie jusqu'à SUCCESS, FAILED ou l'invite.
+# installer COMMAND ANSWER : install command, answers ANSWER (y or n) to
+# « [y/n] », returns the output up to SUCCESS, FAILED or the prompt.
 installer() {
 	relais_envoyer "$1"
 	_tout=
 	while :; do
 		_m=$(relais_attendre_invite '(\[y/n\]|SUCCESS: install_[a-z_]+.*|FAILED: .*|[>#]) *$' 5400) ||
-			echec "pas de fin de « $1 »"
+			fail "no end to « $1 »"
 		_tout="$_tout$_m
 "
 		_der=$(printf '%s\n' "$_m" | awk 'NF {l = $0} END {print l}')
@@ -137,20 +137,20 @@ installer() {
 	printf '%s' "$_tout"
 }
 
-# retour : après un redémarrage, se reconnecte dès que l'équipement répond.
+# retour : after a reload, reconnects as soon as the device answers.
 retour() {
 	_i=0
 	while :; do
 		sleep "${RETOUR_PAUSE:-30}"
 		if relais_connect acces 2>/dev/null; then break; fi
 		_i=$((_i + 1))
-		[ "$_i" -lt "${RETOUR_ESSAIS:-60}" ] || echec "l'équipement n'est pas revenu après le redémarrage : vérifier en console"
+		[ "$_i" -lt "${RETOUR_ESSAIS:-60}" ] || fail "the device did not come back after the reload: check on the console"
 	done
 	cmd "terminal length 0" >/dev/null
 }
 
-# membres VERSION_SHOW : « numéro version » de chaque membre (tableau de
-# show version), ou « 1 version » sans tableau.
+# membres VERSION_SHOW : « number version » of each member (table of show
+# version), or « 1 version » without a table.
 membres() {
 	printf '%s\n' "$1" | awk '
 		/^Switch +Ports +Model/ { t = 1; next }
@@ -159,28 +159,28 @@ membres() {
 		END { if (!n && v != "") print 1, v }'
 }
 
-# 1. Paramètres
-image=$(texte_sur "nom de l'image" "${RELAIS_PARAM_IMAGE:-}" 128 nom)
-md5=$(texte_sur "empreinte MD5" "${RELAIS_PARAM_IMAGE_MD5:-}" 32 hex)
-taille=$(nombre_sur taille "${RELAIS_PARAM_IMAGE_TAILLE:-}" 1 999999999999)
+# 1. Parameters
+image=$(safe_text "image name" "${RELAIS_PARAM_IMAGE:-}" 128 name)
+md5=$(safe_text "empreinte MD5" "${RELAIS_PARAM_IMAGE_MD5:-}" 32 hex)
+taille=$(safe_number size "${RELAIS_PARAM_IMAGE_TAILLE:-}" 1 999999999999)
 protocole=${RELAIS_PARAM_PROTOCOLE:-http}
-[ -n "$image" ] || echec "aucune image choisie"
-[ "${#md5}" -eq 32 ] || echec "empreinte MD5 de l'image absente : impossible de vérifier la copie"
-[ -n "$taille" ] || echec "taille de l'image inconnue"
-case $protocole in tftp | http) ;; *) echec "protocole inconnu : $protocole" ;; esac
-vrai "${RELAIS_PARAM_CONFIRMER:-}" || echec "confirmation absente : toute la pile va redémarrer"
+[ -n "$image" ] || fail "no image chosen"
+[ "${#md5}" -eq 32 ] || fail "MD5 hash of the image missing: the copy cannot be checked"
+[ -n "$taille" ] || fail "image size unknown"
+case $protocole in tftp | http) ;; *) fail "unknown protocol: $protocole" ;; esac
+is_true "${RELAIS_PARAM_CONFIRMER:-}" || fail "confirmation missing: the whole stack will reload"
 cible=$(printf '%s\n' "$image" | sed -n 's/^[A-Za-z0-9_-]*\.\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*[a-z]*\)\..*/\1/p')
-[ -n "$cible" ] || echec "version introuvable dans le nom de l'image (attendu : cat9k_iosxe.17.09.05.SPA.bin)"
+[ -n "$cible" ] || fail "version not found in the image name (expected: cat9k_iosxe.17.09.05.SPA.bin)"
 ok 1 "$image, version $cible"
 
-# 2. Mode INSTALL et plateforme
-relais_connect acces || echec "connexion à l'équipement impossible ($RELAIS_CONNEXION)"
+# 2. INSTALL mode and platform
+relais_connect acces || fail "cannot connect to the device ($RELAIS_CONNEXION)"
 cmd "terminal length 0" >/dev/null
 version=$(cmd "show version")
 actuelle=$(printf '%s\n' "$version" | sed -n 's/^System image file is "\([^"]*\)".*/\1/p' | head -n1)
 case $actuelle in
 *packages.conf) ;;
-*) echec "équipement en mode BUNDLE ($actuelle) : convertir d'abord (cisco/iosxe/bundle-vers-install) ou utiliser cisco/ios/pousser-ios" ;;
+*) fail "device in BUNDLE mode ($actuelle): convert it first (bundle-to-install) or use push-ios" ;;
 esac
 fs=${actuelle%%:*}:
 logiciel=$(printf '%s\n' "$version" | sed -n 's/.*(\(CAT[0-9A-Z_-]*\)).*/\1/p' | head -n1 | tr 'A-Z' 'a-z')
@@ -188,18 +188,18 @@ famille=${image%%.*}
 if [ -n "$logiciel" ]; then
 	case $logiciel in
 	"$famille"*) ;;
-	*) echec "l'image $famille ne correspond pas au logiciel en service ($logiciel)" ;;
+	*) fail "image $famille does not match the running software ($logiciel)" ;;
 	esac
 else
-	echo "Plateforme non vérifiée (logiciel non reconnu dans show version)."
+	echo "Platform not checked (software not recognised in show version)."
 fi
 avant=$(membres "$version")
-ok 2 "$(printf '%s\n' "$avant" | grep -c . || true) membre(s), $fs"
+ok 2 "$(printf '%s\n' "$avant" | grep -c . || true) member(s), $fs"
 
-# 3. Place en flash : image + paquets
+# 3. Space in flash: image + packages
 liste=$(cmd "dir $fs")
 libre=$(printf '%s\n' "$liste" | sed -n 's/.*(\([0-9][0-9]*\) bytes free).*/\1/p' | tail -n1)
-[ -n "$libre" ] || echec "place libre illisible dans dir $fs"
+[ -n "$libre" ] || fail "free space unreadable in dir $fs"
 present=non
 if printf '%s\n' "$liste" | awk -v n="$image" '$NF == n {t = 1} END {exit !t}'; then
 	present=oui
@@ -207,61 +207,61 @@ if printf '%s\n' "$liste" | awk -v n="$image" '$NF == n {t = 1} END {exit !t}'; 
 else
 	besoin=$((taille * 2))
 fi
-[ "$libre" -ge "$besoin" ] || echec "place insuffisante dans $fs : $libre octets libres, $besoin nécessaires (voir nettoyage-install)"
-ok 3 "$libre octets libres"
+[ "$libre" -ge "$besoin" ] || fail "not enough space in $fs: $libre bytes free, $besoin needed (see install-cleanup)"
+ok 3 "$libre bytes free"
 
-# 4. Sauvegarde de la config sur le boîtier
-ip=$(adresse_boitier)
+# 4. Config backup to the box
+ip=$(box_address)
 hote=$(cmd "show running-config | include ^hostname" | awk '$1 == "hostname" {print $2; exit}')
 hote=${hote:-equipement}
-copie="$hote-$(date +%Y%m%d-%H%M)-avant-ios.cfg"
-sortie=$(dialogue "copy running-config tftp://$ip/$copie")
+copie="$hote-$(date +%Y%m%d-%H%M)-before-ios.cfg"
+sortie=$(dialog "copy running-config tftp://$ip/$copie")
 case $sortie in
 *"bytes copied"*) ;;
-*) echec "sauvegarde de la config impossible, rien n'a été modifié" ;;
+*) fail "cannot back up the config, nothing changed" ;;
 esac
 ok 4 "$copie"
 
-# 5. Copie et empreinte
+# 5. Copy and hash
 if [ "$present" = non ]; then
 	case $protocole in
 	tftp) url="tftp://$ip/$image" ;;
 	http) url="http://$ip:8069/$image" ;;
 	esac
-	sortie=$(dialogue "copy $url $fs$image" "" 5400)
+	sortie=$(dialog "copy $url $fs$image" "" 5400)
 	erreur=$(printf '%s\n' "$sortie" | grep -m1 '%Error' || true)
-	[ -z "$erreur" ] || echec "copie refusée : $erreur"
-	case $sortie in *"bytes copied"*) ;; *) echec "copie non confirmée par l'équipement" ;; esac
+	[ -z "$erreur" ] || fail "copy refused: $erreur"
+	case $sortie in *"bytes copied"*) ;; *) fail "copy not confirmed by the device" ;; esac
 fi
 sortie=$(cmd "verify /md5 $fs$image $md5" 1800)
 case $sortie in
-*"%Error"* | *"Computed signature"*) echec "empreinte MD5 différente de la bibliothèque : image corrompue, rien n'est installé" ;;
+*"%Error"* | *"Computed signature"*) fail "MD5 hash differs from the library: corrupted image, nothing installed" ;;
 *Verified*) ;;
-*) echec "empreinte MD5 non confirmée par l'équipement, rien n'est installé" ;;
+*) fail "MD5 hash not confirmed by the device, nothing installed" ;;
 esac
 ok 5 "$fs$image, MD5 $md5"
 
-# 6. Installation (la pile redémarre seule à la fin)
+# 6. Installation (the stack reloads by itself at the end)
 sortie=$(installer "install add file $fs$image activate commit" y)
 printf '%s\n' "$sortie"
 echoue=$(printf '%s\n' "$sortie" | grep -m1 'FAILED' || true)
-[ -z "$echoue" ] || echec "installation refusée : $echoue"
-case $sortie in *"SUCCESS: install_add_activate_commit"*) ;; *) echec "installation non confirmée (pas de SUCCESS)" ;; esac
-ok 6 "install add activate commit réussi"
+[ -z "$echoue" ] || fail "installation refused: $echoue"
+case $sortie in *"SUCCESS: install_add_activate_commit"*) ;; *) fail "installation not confirmed (no SUCCESS)" ;; esac
+ok 6 "install add activate commit succeeded"
 
-# 7. Retour
+# 7. Return
 retour
 ok 7
 
 # 8. Versions
 apres=$(membres "$(cmd "show version")")
-[ -n "$apres" ] || echec "versions illisibles après le redémarrage"
+[ -n "$apres" ] || fail "versions unreadable after the reload"
 n=0
 while read -r num ver; do
 	[ -n "$num" ] || continue
-	[ "$ver" = "$cible" ] || echec "membre $num en $ver, $cible attendue : vérifier show install summary"
+	[ "$ver" = "$cible" ] || fail "member $num on $ver, $cible expected: check show install summary"
 	n=$((n + 1))
 done <<FIN
 $apres
 FIN
-ok 8 "$n membre(s) en $cible"
+ok 8 "$n member(s) on $cible"

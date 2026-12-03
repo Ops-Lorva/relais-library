@@ -25,8 +25,8 @@ envoye "show version"
 envoye "show ip route"
 envoye "show arp"
 envoye "show ip nat translations"
-sortie_contient "CPU sur 5 min : 7%"
-sortie_contient "2 interface(s) active(s), 1 en panne (up/down), 1 coupée(s)"
+sortie_contient "CPU over 5 min: 7%"
+sortie_contient "2 interface(s) up, 1 failed (up/down), 1 shut down"
 sortie_contient "42 traduction(s) NAT"
 
 termine

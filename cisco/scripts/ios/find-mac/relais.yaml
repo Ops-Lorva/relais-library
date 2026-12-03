@@ -1,36 +1,36 @@
-nom: Trouver une adresse MAC
-description: Trouve le port où est branchée une adresse MAC, en suivant les voisins CDP de switch en switch (lecture seule).
+nom: Find a MAC address
+description: Finds the port where a MAC address is plugged in, following CDP neighbours from switch to switch (read-only).
 version: 1.0.0
 public: technicien
 besoin: [equipement]
 parametres:
   - id: acces
     type: identifiant
-    libelle: Identifiant de l'équipement
+    libelle: Device credential
     requis: true
   - id: mac
     type: texte
-    libelle: Adresse MAC
+    libelle: MAC address
     requis: true
     motif: '^[0-9A-Fa-f]{2}([:.-]?[0-9A-Fa-f]{2}){5}$|^[0-9A-Fa-f]{4}[.][0-9A-Fa-f]{4}[.][0-9A-Fa-f]{4}$'
-    aide: 00:00:5E:00:53:01, 0000.5e00.5301 ou 00-00-5E-00-53-01.
+    aide: "00:00:5E:00:53:01, 0000.5e00.5301 or 00-00-5E-00-53-01."
   - id: sauts_max
     type: nombre
     min: 1
     max: 20
     defaut: 6
-    libelle: Nombre maximal de switchs traversés
+    libelle: Maximum number of switches crossed
 etapes:
-  - Adresse vérifiée
-  - Premier switch joint
-  - Port trouvé
+  - Address checked
+  - First switch reached
+  - Port found
 duree_max: 10m
 executable: run.sh
-compatibilite: [Catalyst IOS 12.2(46) et plus, Catalyst IOS-XE]
+compatibilite: [Catalyst IOS 12.2(46) and later, Catalyst IOS-XE]
 notes: >-
-  Aucune modification. Chaque saut ouvre une session SSH depuis le boîtier
-  vers l'adresse CDP du switch voisin, avec le même identifiant : le boîtier
-  doit joindre ces adresses. On ne suit que les voisins qui annoncent la
-  capacité « Switch » ; un téléphone ou une borne arrête la recherche. Sur
-  un agrégat (Po), on suit le premier membre. Repli sur show
-  mac-address-table pour les IOS anciens.
+  No change. Each hop opens an SSH session from the box to the CDP address
+  of the neighbour switch, with the same credential: the box must reach
+  those addresses. Only neighbours announcing the « Switch » capability are
+  followed; a phone or an access point stops the search. On a port channel
+  (Po), the first member is followed. Falls back to show mac-address-table
+  on old IOS releases.

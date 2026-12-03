@@ -46,7 +46,7 @@ reussi
 etapes_ok 3
 sortie_contient "Gi1/0/49 : sw-etage2:Gi1/0/52"
 sortie_contient "Gi1/0/3 : ap-hall:eth0"
-sortie_contient "Gi1/0/7 : déjà décrit"
+sortie_contient "Gi1/0/7: already described"
 pas_envoye "configure terminal"
 
 cas "application sans écraser"

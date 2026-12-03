@@ -1,52 +1,52 @@
-nom: Pousser une image IOS
-description: Copie une image de la bibliothèque depuis le boîtier (HTTP ou TFTP), vérifie la place libre et l'empreinte (verify /md5), règle boot system (nouvelle image en premier, ancienne en second), enregistre, et redémarre si on le demande.
+nom: Push an IOS image
+description: Copies an image from the library from the box (HTTP or TFTP), checks free space and the hash (verify /md5), sets boot system (new image first, old one second), saves, and reloads if asked.
 version: 1.0.0
 public: technicien
 besoin: [equipement]
 parametres:
   - id: acces
     type: identifiant
-    libelle: Identifiant de l'équipement
+    libelle: Device credential
     requis: true
   - id: image
     type: fichier
-    libelle: Image à installer
+    libelle: Image to install
     requis: true
   - id: protocole
     type: choix
     options: [http, tftp]
     defaut: http
-    libelle: Protocole de copie
-    aide: HTTP est plus rapide ; certains IOS anciens limitent TFTP à 32 Mio.
+    libelle: Copy protocol
+    aide: HTTP is faster; some old IOS releases limit TFTP to 32 MiB.
   - id: forcer_plateforme
     type: case
-    libelle: Installer même si le nom de l'image ne correspond pas à la plateforme
+    libelle: Install even if the image name does not match the platform
     defaut: false
   - id: recharger
     type: case
-    libelle: Redémarrer sur la nouvelle image à la fin
+    libelle: Reload on the new image at the end
     defaut: false
   - id: ip_boitier
     type: ip
-    libelle: Adresse du boîtier vue de l'équipement
-    aide: Vide = déduite automatiquement (adresse SSH, ou première interface active en console).
+    libelle: Box address as seen from the device
+    aide: Empty = found automatically (SSH address, or first active interface on the console).
 etapes:
-  - Paramètres vérifiés
-  - Équipement identifié
-  - Place en flash vérifiée
-  - Config sauvegardée
-  - Image copiée et vérifiée
-  - Démarrage réglé et enregistré
-  - Redémarrage
+  - Parameters checked
+  - Device identified
+  - Flash space checked
+  - Config backed up
+  - Image copied and checked
+  - Boot set and saved
+  - Reload
 duree_max: 90m
 executable: run.sh
-compatibilite: [IOS classique (Catalyst 2960, 3560, 3750 seul, ISR G2), IOS-XE en mode BUNDLE (ISR 4000, Catalyst 4500-E)]
+compatibilite: [Classic IOS (Catalyst 2960, 3560, standalone 3750, ISR G2), IOS-XE in BUNDLE mode (ISR 4000, Catalyst 4500-E)]
 notes: >-
-  Refuse les piles (archive download-sw ou pousser-ios-install), les châssis à
-  double superviseur (show redundancy states) et le mode INSTALL
-  (packages.conf, voir cisco/iosxe/pousser-ios-install). Le préfixe du nom de
-  l'image (c2960x, isr4300…) doit être celui de l'image en service, sauf
-  forçage. boot system : sur un switch Catalyst (tableau « Switch Ports
-  Model » dans show version), une seule ligne avec les deux images séparées
-  par « ; » ; ailleurs, une ligne par image. Ne vérifie pas la version du
-  ROMMON et ne le met jamais à jour.
+  Refuses stacks (archive download-sw or push-ios-install), dual-supervisor
+  chassis (show redundancy states) and INSTALL mode (packages.conf, see
+  push-ios-install in cisco/scripts/iosxe). The prefix of the image name
+  (c2960x, isr4300…) must match the running image, unless forced. boot
+  system: on a Catalyst switch (« Switch Ports Model » table in show
+  version), a single line with both images separated by « ; »; elsewhere,
+  one line per image. Does not check the ROMMON version and never upgrades
+  it.

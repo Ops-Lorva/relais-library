@@ -1,12 +1,12 @@
-nom: État de la pile
-description: Membres de la pile (rôle, priorité, état) et câbles de pile ; change la priorité d'un membre ou le renumérote, sur confirmation.
+nom: Stack status
+description: Stack members (role, priority, state) and stack cables; changes the priority of a member or renumbers it, on confirmation.
 version: 1.0.0
 public: technicien
 besoin: [equipement]
 parametres:
   - id: acces
     type: identifiant
-    libelle: Identifiant de l'équipement
+    libelle: Device credential
     requis: true
   - id: action
     type: choix
@@ -17,35 +17,35 @@ parametres:
     type: nombre
     min: 1
     max: 16
-    libelle: Membre concerné
+    libelle: Member
     visible_si: action!=etat
   - id: priorite
     type: nombre
     min: 1
     max: 15
-    libelle: Nouvelle priorité
+    libelle: New priority
     visible_si: action=priorite
   - id: nouveau_numero
     type: nombre
     min: 1
     max: 16
-    libelle: Nouveau numéro
+    libelle: New number
     visible_si: action=renumeroter
   - id: confirmer
     type: case
-    libelle: Je confirme la renumérotation (la config des ports du membre change de numéro)
+    libelle: I confirm the renumbering (the port config of the member changes number)
     defaut: false
     visible_si: action=renumeroter
 etapes:
-  - Équipement joint
-  - Pile relevée
-  - Action faite
+  - Device reached
+  - Stack surveyed
+  - Action done
 duree_max: 5m
 executable: run.sh
-compatibilite: [Catalyst 9200, 9300, 3650, 3850 (IOS-XE) ; Catalyst 3750 (IOS)]
+compatibilite: [Catalyst 9200, 9300, 3650, 3850 (IOS-XE); Catalyst 3750 (IOS)]
 notes: >-
-  show switch et show switch stack-ports summary (repli sur show switch
-  stack-ports). switch <n> renumber <m> ne prend effet qu'au redémarrage du
-  membre (reload slot <n>) et laisse l'ancienne config des ports en config
-  provisionnée ; switch <n> priority <p> joue à la prochaine élection. Le
-  script ne redémarre rien.
+  show switch and show switch stack-ports summary (falls back to show switch
+  stack-ports). switch <n> renumber <m> only takes effect when the member
+  reloads (reload slot <n>) and leaves the old port config as provisioned
+  config; switch <n> priority <p> applies at the next election. The script
+  reloads nothing.

@@ -1,23 +1,23 @@
-nom: Routeur — diagnostic
-description: Relevé en lecture seule — version, CPU et mémoire, interfaces, routes, ARP, traductions NAT, sessions VPN — avec un résumé.
+nom: Router — diagnostic
+description: Read-only survey — version, CPU and memory, interfaces, routes, ARP, NAT translations, VPN sessions — with a summary.
 version: 1.0.0
 public: technicien
 besoin: [equipement]
 parametres:
   - id: acces
     type: identifiant
-    libelle: Identifiant de l'équipement
+    libelle: Device credential
     requis: true
 etapes:
-  - Équipement joint
-  - Système
+  - Device reached
+  - System
   - Interfaces
-  - Routage
-  - NAT et VPN
+  - Routing
+  - NAT and VPN
 duree_max: 5m
 executable: run.sh
 compatibilite: [ISR G2, ISR 1000, ISR 4000 (IOS 15.x, IOS-XE)]
 notes: >-
-  Aucune modification. show ip nat translations peut être long sur un routeur
-  chargé. show platform resources n'existe qu'en IOS-XE et show crypto
-  session qu'avec une image crypto : absentes, elles sont sautées.
+  No change. show ip nat translations can be long on a busy router. show
+  platform resources only exists on IOS-XE and show crypto session only with
+  a crypto image: when missing, they are skipped.

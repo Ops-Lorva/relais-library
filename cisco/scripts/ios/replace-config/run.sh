@@ -1,96 +1,96 @@
 #!/bin/sh
-# Remplacer la configuration (Cisco IOS / IOS-XE) : configure replace avec
-# retour arrière automatique, puis configure confirm.
+# Configuration replace (Cisco IOS / IOS-XE): configure replace with an
+# automatic rollback, then configure confirm.
 set -eu
 LC_ALL=C
 export LC_ALL
 exec 3>&1
-. "${RELAIS_AIDE:?RELAIS_AIDE absent : bibliothèque d'aide introuvable}"
+. "${RELAIS_AIDE:?RELAIS_AIDE missing: helper library not found}"
 
-courante=1
-ok() { echo "@etape $1 ok ${2:-}" >&3; courante=$(($1 + 1)); }
-echec() { echo "@etape $courante ko $*" >&3; echo "$*" >&2; exit 1; }
-vrai() { case ${1:-} in true | 1 | oui | yes | on) return 0 ;; *) return 1 ;; esac; }
+current=1
+ok() { echo "@etape $1 ok ${2:-}" >&3; current=$(($1 + 1)); }
+fail() { echo "@etape $current ko $*" >&3; echo "$*" >&2; exit 1; }
+is_true() { case ${1:-} in true | 1 | oui | yes | on) return 0 ;; *) return 1 ;; esac; }
 
-# texte_sur NOM VALEUR MAX [JEU] : rend VALEUR si elle ne dépasse pas MAX
-# caractères et ne contient que la liste blanche du JEU (jamais de caractère
-# de contrôle, de « ? », de « # » ni de « | ») ; sinon échec, sans afficher
-# la valeur. Vide accepté (paramètre facultatif).
-texte_sur() {
+# safe_text NAME VALUE MAX [SET] : returns VALUE if it is at most MAX
+# characters long and only uses the SET allow-list (never a control
+# character, « ? », « # » or « | »); otherwise fails, without showing the
+# value. Empty is accepted (optional parameter).
+safe_text() {
 	_v=$2
-	case ${4:-nom} in
-	nom) _jeu='A-Za-z0-9._-' _quoi="lettres sans accent, chiffres, . _ -" ;;
-	phrase) _jeu='A-Za-z0-9 ._:/,()+@=-' _quoi="lettres sans accent, chiffres, espace et . _ : / , ( ) + @ = -" ;;
-	secret) _jeu='A-Za-z0-9!$%&*+,./:;<=>@^_{}~-' _quoi="lettres sans accent, chiffres et ! \$ % & * + , . / : ; < = > @ ^ _ { } ~ -" ;;
-	liste) _jeu='0-9,-' _quoi="chiffres, virgules et tirets" ;;
-	ip) _jeu='0-9.' _quoi="une adresse IPv4" ;;
-	hex) _jeu='0-9a-fA-F' _quoi="des chiffres hexadécimaux" ;;
-	mac) _jeu='0-9a-fA-F:.-' _quoi="une adresse MAC" ;;
-	*) echec "$1 : jeu de caractères inconnu" ;;
+	case ${4:-name} in
+	name) _set='A-Za-z0-9._-' _what="letters without accents, digits, . _ -" ;;
+	phrase) _set='A-Za-z0-9 ._:/,()+@=-' _what="letters without accents, digits, space and . _ : / , ( ) + @ = -" ;;
+	secret) _set='A-Za-z0-9!$%&*+,./:;<=>@^_{}~-' _what="letters without accents, digits and ! \$ % & * + , . / : ; < = > @ ^ _ { } ~ -" ;;
+	list) _set='0-9,-' _what="digits, commas and dashes" ;;
+	ip) _set='0-9.' _what="an IPv4 address" ;;
+	hex) _set='0-9a-fA-F' _what="hexadecimal digits" ;;
+	mac) _set='0-9a-fA-F:.-' _what="a MAC address" ;;
+	*) fail "$1: unknown character set" ;;
 	esac
-	[ "${#_v}" -le "$3" ] || echec "$1 : plus de $3 caractères"
-	case $_v in *[!$_jeu]*) echec "$1 : caractère refusé ($_quoi attendus)" ;; esac
+	[ "${#_v}" -le "$3" ] || fail "$1: more than $3 characters"
+	case $_v in *[!$_set]*) fail "$1: character refused ($_what expected)" ;; esac
 	if [ "${4:-}" = ip ] && [ -n "$_v" ]; then
 		printf '%s\n' "$_v" | awk -F. 'NF != 4 {exit 1} {for (i = 1; i <= 4; i++) if ($i == "" || $i > 255) exit 1}' ||
-			echec "$1 : adresse IPv4 invalide"
+			fail "$1: invalid IPv4 address"
 	fi
 	printf '%s\n' "$_v"
 }
 
-# nombre_sur NOM VALEUR MIN MAX : rend VALEUR si c'est un entier de MIN à
-# MAX ; vide accepté (paramètre facultatif).
-nombre_sur() {
+# safe_number NAME VALUE MIN MAX : returns VALUE if it is an integer from
+# MIN to MAX; empty is accepted (optional parameter).
+safe_number() {
 	[ -n "$2" ] || return 0
-	case $2 in *[!0-9]*) echec "$1 : nombre attendu" ;; esac
-	[ "${#2}" -le 12 ] && [ "$2" -ge "$3" ] && [ "$2" -le "$4" ] || echec "$1 : hors de $3 à $4"
+	case $2 in *[!0-9]*) fail "$1: number expected" ;; esac
+	[ "${#2}" -le 12 ] && [ "$2" -ge "$3" ] && [ "$2" -le "$4" ] || fail "$1: outside $3 to $4"
 	printf '%s\n' "$2"
 }
 
-# cmd LIGNE [DÉLAI] [AFFICHAGE] : envoie une commande, rend la sortie jusqu'à
-# l'invite. Avec AFFICHAGE (ligne qui contient un secret, masqué), la ligne
-# part par relais_envoyer_secret et seul AFFICHAGE apparaît dans les messages.
+# cmd LINE [TIMEOUT] [DISPLAY] : sends a command, returns the output up to
+# the prompt. With DISPLAY (the line holds a secret, masked), the line goes
+# through relais_envoyer_secret and only DISPLAY appears in the messages.
 cmd() {
 	if [ -n "${3:-}" ]; then
 		relais_envoyer_secret "$1"
 	else
 		relais_envoyer "$1"
 	fi
-	relais_attendre_invite '[>#] *$' "${2:-60}" || echec "pas de réponse de l'équipement à « ${3:-$1} »"
+	relais_attendre_invite '[>#] *$' "${2:-60}" || fail "no answer from the device to « ${3:-$1} »"
 }
 
-# conf LIGNE : ligne de configuration, refusée → échec.
+# conf LINE : configuration line; refused → failure.
 conf() {
 	_s=$(cmd "$1")
 	case $_s in
-	*"% Invalid input"* | *"% Incomplete command"* | *"% Ambiguous command"*) echec "commande refusée par l'équipement : $1" ;;
+	*"% Invalid input"* | *"% Incomplete command"* | *"% Ambiguous command"*) fail "command refused by the device: $1" ;;
 	esac
 }
 
-# conf_secret LIGNE AFFICHAGE : comme conf, pour une ligne qui contient un
-# secret ; la sortie (écho compris) est jetée, seul AFFICHAGE est montré.
+# conf_secret LINE DISPLAY : like conf, for a line that holds a secret; the
+# output (echo included) is dropped, only DISPLAY is shown.
 conf_secret() {
 	_s=$(cmd "$1" 60 "$2")
 	case $_s in
-	*"% Invalid input"* | *"% Incomplete command"* | *"% Ambiguous command"*) echec "commande refusée par l'équipement : $2" ;;
+	*"% Invalid input"* | *"% Incomplete command"* | *"% Ambiguous command"*) fail "command refused by the device: $2" ;;
 	esac
 }
 
-# dialogue LIGNE [OUI_NON] [DÉLAI] : envoie une commande et répond aux
-# questions d'IOS (Entrée pour « […]? » et « [confirm] », jamais pour un
-# effacement ; OUI_NON pour « [yes/no] »), jusqu'à l'invite.
-dialogue() {
+# dialog LINE [YES_NO] [TIMEOUT] : sends a command and answers the IOS
+# questions (Enter for « […]? » and « [confirm] », never for an erase;
+# YES_NO for « [yes/no] »), up to the prompt.
+dialog() {
 	relais_envoyer "$1"
 	_tout=
 	while :; do
 		_m=$(relais_attendre_invite '(\]\?|\[confirm\]|\[yes/no\]:?|[>#]) *$' "${3:-120}") ||
-			echec "pas de réponse de l'équipement à « $1 »"
+			fail "no answer from the device to « $1 »"
 		_tout="$_tout$_m
 "
 		_der=$(printf '%s\n' "$_m" | awk 'NF {l = $0} END {print l}')
 		case $_der in
 		*[Ee]rase*) relais_envoyer n ;;
 		*'[yes/no]'*)
-			[ -n "${2:-}" ] || echec "question inattendue : $_der"
+			[ -n "${2:-}" ] || fail "unexpected question: $_der"
 			relais_envoyer "$2"
 			;;
 		*'[confirm]'* | *']?'*) relais_envoyer "" ;;
@@ -100,9 +100,9 @@ dialogue() {
 	printf '%s' "$_tout"
 }
 
-# adresse_boitier : adresse du boîtier vue de l'équipement.
-adresse_boitier() {
-	_ip=$(texte_sur "adresse du boîtier" "${RELAIS_PARAM_IP_BOITIER:-}" 15 ip)
+# box_address : address of the box as seen from the device.
+box_address() {
+	_ip=$(safe_text "box address" "${RELAIS_PARAM_IP_BOITIER:-}" 15 ip)
 	if [ -n "$_ip" ]; then
 		echo "$_ip"
 		return
@@ -111,32 +111,32 @@ adresse_boitier() {
 	console:*)
 		_ip=$(cmd "show ip interface brief" |
 			awk '$2 ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/ && $5 == "up" && $6 == "up" {print $2; exit}')
-		[ -n "$_ip" ] || echec "aucune adresse IP active sur l'équipement : copie TFTP/HTTP impossible depuis le boîtier"
+		[ -n "$_ip" ] || fail "no active IP address on the device: TFTP/HTTP copy from the box impossible"
 		relais_ip_vers "$_ip"
 		;;
 	*) relais_ip_vers "${RELAIS_CONNEXION#*:}" ;;
 	esac
 }
 
-# 1. Paramètres
-fichier=$(texte_sur "nom du fichier" "${RELAIS_PARAM_CONFIG:-}" 128 nom)
+# 1. Parameters
+fichier=$(safe_text "file name" "${RELAIS_PARAM_CONFIG:-}" 128 name)
 protocole=${RELAIS_PARAM_PROTOCOLE:-tftp}
-delai=$(nombre_sur délai "${RELAIS_PARAM_DELAI:-5}" 1 120)
-[ -n "$fichier" ] || echec "aucun fichier de configuration choisi"
-vrai "${RELAIS_PARAM_CONFIRMER:-}" || echec "confirmation absente : cochez la case de confirmation pour remplacer la configuration"
-case $protocole in tftp | http) ;; *) echec "protocole inconnu : $protocole" ;; esac
-case $delai in '' | *[!0-9]*) echec "délai invalide : $delai" ;; esac
-ok 1 "$fichier, retour arrière après $delai min"
+delai=$(safe_number delay "${RELAIS_PARAM_DELAI:-5}" 1 120)
+[ -n "$fichier" ] || fail "no configuration file chosen"
+is_true "${RELAIS_PARAM_CONFIRMER:-}" || fail "confirmation missing: tick the confirmation box to replace the configuration"
+case $protocole in tftp | http) ;; *) fail "unknown protocol: $protocole" ;; esac
+case $delai in '' | *[!0-9]*) fail "invalid delay: $delai" ;; esac
+ok 1 "$fichier, rollback after $delai min"
 
-# 2. Équipement
-relais_connect acces || echec "connexion à l'équipement impossible ($RELAIS_CONNEXION)"
+# 2. Device
+relais_connect acces || fail "cannot connect to the device ($RELAIS_CONNEXION)"
 cmd "terminal length 0" >/dev/null
-ip=$(adresse_boitier)
+ip=$(box_address)
 hote=$(cmd "show running-config | include ^hostname" | awk '$1 == "hostname" {print $2; exit}')
 hote=${hote:-equipement}
 ok 2 "$hote"
 
-# 3. Archive (exigée par « time ») et sauvegarde sur le boîtier
+# 3. Archive (required by « time ») and backup to the box
 if cmd "show running-config | include ^archive|^ path " | grep -q '^ path '; then
 	archive="archive existante"
 else
@@ -144,15 +144,15 @@ else
 	conf "archive"
 	conf "path flash:relais-archive"
 	conf "end"
-	archive="archive ajoutée (flash:relais-archive)"
+	archive="archive added (flash:relais-archive)"
 fi
-copie="$hote-$(date +%Y%m%d-%H%M)-avant-remplacement.cfg"
-sortie=$(dialogue "copy running-config tftp://$ip/$copie")
+copie="$hote-$(date +%Y%m%d-%H%M)-before-replace.cfg"
+sortie=$(dialog "copy running-config tftp://$ip/$copie")
 case $sortie in
 *"bytes copied"*) ;;
-*) echec "sauvegarde de la config impossible, rien n'a été modifié" ;;
+*) fail "cannot back up the config, nothing changed" ;;
 esac
-ok 3 "$archive, sauvegarde $copie"
+ok 3 "$archive, backup $copie"
 
 # 4. Remplacement
 case $protocole in
@@ -163,16 +163,16 @@ sortie=$(cmd "configure replace $url force time $delai" 900)
 printf '%s\n' "$sortie"
 case $sortie in
 *"Rollback Done"*) ;;
-*) echec "remplacement échoué, ancienne configuration conservée : $(printf '%s\n' "$sortie" | grep -m1 -e '%Error' -e 'aborted' || echo 'pas de « Rollback Done »')" ;;
+*) fail "replace failed, previous configuration kept: $(printf '%s\n' "$sortie" | grep -m1 -e '%Error' -e 'aborted' || echo 'no « Rollback Done »')" ;;
 esac
-ok 4 "configuration remplacée"
+ok 4 "configuration replaced"
 
-# 5. Confirmation (la session répond encore : l'accès n'est pas perdu)
+# 5. Confirmation (the session still answers: access is not lost)
 cmd "configure confirm" >/dev/null
-if vrai "${RELAIS_PARAM_ENREGISTRER:-}"; then
+if is_true "${RELAIS_PARAM_ENREGISTRER:-}"; then
 	sortie=$(cmd "write memory" 120)
-	case $sortie in *"[OK]"*) ;; *) echec "write memory non confirmé" ;; esac
-	ok 5 "confirmé et enregistré"
+	case $sortie in *"[OK]"*) ;; *) fail "write memory not confirmed" ;; esac
+	ok 5 "confirmed and saved"
 else
-	ok 5 "confirmé, non enregistré"
+	ok 5 "confirmed, not saved"
 fi

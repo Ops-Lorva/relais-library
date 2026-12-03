@@ -30,9 +30,9 @@ pile
 lancer $S
 reussi
 etapes_ok 3
-sortie_contient "3 membre(s)"
-sortie_contient "membre 3 : Version Mismatch"
-sortie_contient "port de pile 2/2 DOWN"
+sortie_contient "3 member(s)"
+sortie_contient "member 3: Version Mismatch"
+sortie_contient "stack port 2/2 DOWN"
 pas_envoye_motif "renumber|priority"
 
 cas "renuméroter"

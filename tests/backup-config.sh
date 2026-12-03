@@ -36,7 +36,7 @@ Destination filename [x.cfg]?
 IOS
 lancer $S
 reussi
-sortie_contient "pas de startup-config"
+sortie_contient "no startup-config"
 
 cas "boîtier injoignable"
 scenario <<'IOS'
