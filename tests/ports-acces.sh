@@ -63,4 +63,26 @@ echoue
 derniere_ligne "VLAN 10"
 pas_envoye "configure terminal"
 
+cas "description avec saut de ligne : injection refusée"
+vlans
+mode Gi1/0/1 "static access"
+lancer $S RELAIS_PARAM_PORTS=Gi1/0/1 RELAIS_PARAM_VLAN=10 "RELAIS_PARAM_DESCRIPTION=poste
+end
+write erase"
+echoue
+etape_ko 1
+[ ! -s "$FAUX_DIR/journal" ] || faute "commande envoyée malgré le refus"
+sortie_sans "write erase"
+
+cas "port avec saut de ligne : injection refusée"
+lancer $S "RELAIS_PARAM_PORTS=Gi1/0/1
+reload" RELAIS_PARAM_VLAN=10
+echoue
+[ ! -s "$FAUX_DIR/journal" ] || faute "commande envoyée malgré le refus"
+
+cas "VLAN hors plage"
+lancer $S RELAIS_PARAM_PORTS=Gi1/0/1 RELAIS_PARAM_VLAN=4095
+echoue
+etape_ko 1
+
 termine

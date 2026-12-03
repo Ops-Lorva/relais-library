@@ -57,4 +57,11 @@ reussi
 envoye "vlan 30"
 pas_envoye "switchport mode trunk"
 
+cas "nom de VLAN avec saut de ligne refusé"
+lancer $S RELAIS_PARAM_VLAN=30 "RELAIS_PARAM_NOM_VLAN=VOIX
+no vlan 1"
+echoue
+etape_ko 1
+[ ! -s "$FAUX_DIR/journal" ] || faute "commande envoyée malgré le refus"
+
 termine

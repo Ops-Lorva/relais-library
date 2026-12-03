@@ -2,6 +2,8 @@
 # Configuration de base (Cisco IOS / IOS-XE) : identité, comptes, NTP, SSH,
 # lignes VTY et console.
 set -eu
+LC_ALL=C
+export LC_ALL
 exec 3>&1
 . "${RELAIS_AIDE:?RELAIS_AIDE absent : bibliothèque d'aide introuvable}"
 
@@ -9,6 +11,40 @@ courante=1
 ok() { echo "@etape $1 ok ${2:-}" >&3; courante=$(($1 + 1)); }
 echec() { echo "@etape $courante ko $*" >&3; echo "$*" >&2; exit 1; }
 vrai() { case ${1:-} in true | 1 | oui | yes | on) return 0 ;; *) return 1 ;; esac; }
+
+# texte_sur NOM VALEUR MAX [JEU] : rend VALEUR si elle ne dépasse pas MAX
+# caractères et ne contient que la liste blanche du JEU (jamais de caractère
+# de contrôle, de « ? », de « # » ni de « | ») ; sinon échec, sans afficher
+# la valeur. Vide accepté (paramètre facultatif).
+texte_sur() {
+	_v=$2
+	case ${4:-nom} in
+	nom) _jeu='A-Za-z0-9._-' _quoi="lettres sans accent, chiffres, . _ -" ;;
+	phrase) _jeu='A-Za-z0-9 ._:/,()+@=-' _quoi="lettres sans accent, chiffres, espace et . _ : / , ( ) + @ = -" ;;
+	secret) _jeu='A-Za-z0-9!$%&*+,./:;<=>@^_{}~-' _quoi="lettres sans accent, chiffres et ! \$ % & * + , . / : ; < = > @ ^ _ { } ~ -" ;;
+	liste) _jeu='0-9,-' _quoi="chiffres, virgules et tirets" ;;
+	ip) _jeu='0-9.' _quoi="une adresse IPv4" ;;
+	hex) _jeu='0-9a-fA-F' _quoi="des chiffres hexadécimaux" ;;
+	mac) _jeu='0-9a-fA-F:.-' _quoi="une adresse MAC" ;;
+	*) echec "$1 : jeu de caractères inconnu" ;;
+	esac
+	[ "${#_v}" -le "$3" ] || echec "$1 : plus de $3 caractères"
+	case $_v in *[!$_jeu]*) echec "$1 : caractère refusé ($_quoi attendus)" ;; esac
+	if [ "${4:-}" = ip ] && [ -n "$_v" ]; then
+		printf '%s\n' "$_v" | awk -F. 'NF != 4 {exit 1} {for (i = 1; i <= 4; i++) if ($i == "" || $i > 255) exit 1}' ||
+			echec "$1 : adresse IPv4 invalide"
+	fi
+	printf '%s\n' "$_v"
+}
+
+# nombre_sur NOM VALEUR MIN MAX : rend VALEUR si c'est un entier de MIN à
+# MAX ; vide accepté (paramètre facultatif).
+nombre_sur() {
+	[ -n "$2" ] || return 0
+	case $2 in *[!0-9]*) echec "$1 : nombre attendu" ;; esac
+	[ "${#2}" -le 12 ] && [ "$2" -ge "$3" ] && [ "$2" -le "$4" ] || echec "$1 : hors de $3 à $4"
+	printf '%s\n' "$2"
+}
 
 # cmd LIGNE [DÉLAI] [AFFICHAGE] : envoie une commande, rend la sortie jusqu'à
 # l'invite. Avec AFFICHAGE (ligne qui contient un secret, masqué), la ligne
@@ -65,14 +101,14 @@ dialogue() {
 }
 
 # 1. Paramètres
-hostname=${RELAIS_PARAM_HOSTNAME:-}
-domaine=${RELAIS_PARAM_DOMAINE:-}
-utilisateur=${RELAIS_PARAM_UTILISATEUR:-}
-mdp=${RELAIS_PARAM_MOT_DE_PASSE:-}
-enable=${RELAIS_PARAM_ENABLE_SECRET:-}
-banniere=${RELAIS_PARAM_BANNIERE:-}
-ntp=${RELAIS_PARAM_NTP:-}
-inactif=${RELAIS_PARAM_EXEC_TIMEOUT:-10}
+hostname=$(texte_sur hostname "${RELAIS_PARAM_HOSTNAME:-}" 63 nom)
+domaine=$(texte_sur domaine "${RELAIS_PARAM_DOMAINE:-}" 64 nom)
+utilisateur=$(texte_sur utilisateur "${RELAIS_PARAM_UTILISATEUR:-}" 32 nom)
+mdp=$(texte_sur "mot de passe" "${RELAIS_PARAM_MOT_DE_PASSE:-}" 64 secret)
+enable=$(texte_sur "enable secret" "${RELAIS_PARAM_ENABLE_SECRET:-}" 64 secret)
+banniere=$(texte_sur bannière "${RELAIS_PARAM_BANNIERE:-}" 200 phrase)
+ntp=$(texte_sur "serveur NTP" "${RELAIS_PARAM_NTP:-}" 15 ip)
+inactif=$(nombre_sur "délai d'inactivité" "${RELAIS_PARAM_EXEC_TIMEOUT:-10}" 1 60)
 [ -n "$hostname" ] && [ -n "$domaine" ] && [ -n "$utilisateur" ] || echec "nom, domaine et utilisateur sont obligatoires"
 secrets_ok=oui
 [ -n "$mdp" ] && [ -n "$enable" ] || secrets_ok=absents

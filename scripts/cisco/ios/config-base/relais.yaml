@@ -34,7 +34,8 @@ parametres:
   - id: banniere
     type: texte
     libelle: Bannière de connexion
-    aide: Une ligne, sans « # ».
+    aide: 'Une ligne, sans accent ; lettres, chiffres, espace et . _ : / , ( ) + @ = -'
+    motif: '^[A-Za-z0-9 ._:/,()+@=-]{0,200}$'
   - id: ntp
     type: ip
     libelle: Serveur NTP

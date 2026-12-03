@@ -2,6 +2,8 @@
 # Pousser une image IOS (Cisco IOS / IOS-XE en mode BUNDLE) : copie depuis le
 # boîtier, verify /md5, boot system, write memory, reload sur demande.
 set -eu
+LC_ALL=C
+export LC_ALL
 exec 3>&1
 . "${RELAIS_AIDE:?RELAIS_AIDE absent : bibliothèque d'aide introuvable}"
 
@@ -9,6 +11,40 @@ courante=1
 ok() { echo "@etape $1 ok ${2:-}" >&3; courante=$(($1 + 1)); }
 echec() { echo "@etape $courante ko $*" >&3; echo "$*" >&2; exit 1; }
 vrai() { case ${1:-} in true | 1 | oui | yes | on) return 0 ;; *) return 1 ;; esac; }
+
+# texte_sur NOM VALEUR MAX [JEU] : rend VALEUR si elle ne dépasse pas MAX
+# caractères et ne contient que la liste blanche du JEU (jamais de caractère
+# de contrôle, de « ? », de « # » ni de « | ») ; sinon échec, sans afficher
+# la valeur. Vide accepté (paramètre facultatif).
+texte_sur() {
+	_v=$2
+	case ${4:-nom} in
+	nom) _jeu='A-Za-z0-9._-' _quoi="lettres sans accent, chiffres, . _ -" ;;
+	phrase) _jeu='A-Za-z0-9 ._:/,()+@=-' _quoi="lettres sans accent, chiffres, espace et . _ : / , ( ) + @ = -" ;;
+	secret) _jeu='A-Za-z0-9!$%&*+,./:;<=>@^_{}~-' _quoi="lettres sans accent, chiffres et ! \$ % & * + , . / : ; < = > @ ^ _ { } ~ -" ;;
+	liste) _jeu='0-9,-' _quoi="chiffres, virgules et tirets" ;;
+	ip) _jeu='0-9.' _quoi="une adresse IPv4" ;;
+	hex) _jeu='0-9a-fA-F' _quoi="des chiffres hexadécimaux" ;;
+	mac) _jeu='0-9a-fA-F:.-' _quoi="une adresse MAC" ;;
+	*) echec "$1 : jeu de caractères inconnu" ;;
+	esac
+	[ "${#_v}" -le "$3" ] || echec "$1 : plus de $3 caractères"
+	case $_v in *[!$_jeu]*) echec "$1 : caractère refusé ($_quoi attendus)" ;; esac
+	if [ "${4:-}" = ip ] && [ -n "$_v" ]; then
+		printf '%s\n' "$_v" | awk -F. 'NF != 4 {exit 1} {for (i = 1; i <= 4; i++) if ($i == "" || $i > 255) exit 1}' ||
+			echec "$1 : adresse IPv4 invalide"
+	fi
+	printf '%s\n' "$_v"
+}
+
+# nombre_sur NOM VALEUR MIN MAX : rend VALEUR si c'est un entier de MIN à
+# MAX ; vide accepté (paramètre facultatif).
+nombre_sur() {
+	[ -n "$2" ] || return 0
+	case $2 in *[!0-9]*) echec "$1 : nombre attendu" ;; esac
+	[ "${#2}" -le 12 ] && [ "$2" -ge "$3" ] && [ "$2" -le "$4" ] || echec "$1 : hors de $3 à $4"
+	printf '%s\n' "$2"
+}
 
 # cmd LIGNE [DÉLAI] [AFFICHAGE] : envoie une commande, rend la sortie jusqu'à
 # l'invite. Avec AFFICHAGE (ligne qui contient un secret, masqué), la ligne
@@ -66,8 +102,9 @@ dialogue() {
 
 # adresse_boitier : adresse du boîtier vue de l'équipement.
 adresse_boitier() {
-	if [ -n "${RELAIS_PARAM_IP_BOITIER:-}" ]; then
-		echo "$RELAIS_PARAM_IP_BOITIER"
+	_ip=$(texte_sur "adresse du boîtier" "${RELAIS_PARAM_IP_BOITIER:-}" 15 ip)
+	if [ -n "$_ip" ]; then
+		echo "$_ip"
 		return
 	fi
 	case $RELAIS_CONNEXION in
@@ -85,12 +122,12 @@ adresse_boitier() {
 prefixe() { printf '%s\n' "${1##*/}" | sed 's/[-.].*//' | tr 'A-Z' 'a-z'; }
 
 # 1. Paramètres
-image=${RELAIS_PARAM_IMAGE:-}
-md5=${RELAIS_PARAM_IMAGE_MD5:-}
-taille=${RELAIS_PARAM_IMAGE_TAILLE:-}
+image=$(texte_sur "nom de l'image" "${RELAIS_PARAM_IMAGE:-}" 128 nom)
+md5=$(texte_sur "empreinte MD5" "${RELAIS_PARAM_IMAGE_MD5:-}" 32 hex)
+taille=$(nombre_sur taille "${RELAIS_PARAM_IMAGE_TAILLE:-}" 1 999999999999)
 protocole=${RELAIS_PARAM_PROTOCOLE:-http}
 [ -n "$image" ] || echec "aucune image choisie"
-[ -n "$md5" ] || echec "empreinte MD5 de l'image absente : impossible de vérifier la copie"
+[ "${#md5}" -eq 32 ] || echec "empreinte MD5 de l'image absente : impossible de vérifier la copie"
 case $taille in '' | *[!0-9]*) echec "taille de l'image inconnue" ;; esac
 case $protocole in tftp | http) ;; *) echec "protocole inconnu : $protocole" ;; esac
 ok 1 "$image ($taille octets)"

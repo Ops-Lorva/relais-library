@@ -188,4 +188,11 @@ echoue
 etape_ko 2
 derniere_ligne "aucune adresse IP"
 
+cas "nom de fichier avec espace ou saut de ligne refusé"
+lancer $S RELAIS_PARAM_CONFIG="sw.cfg
+reload" RELAIS_PARAM_CONFIRMER=true
+echoue
+etape_ko 1
+[ ! -s "$FAUX_DIR/journal" ] || faute "commande envoyée malgré le refus"
+
 termine

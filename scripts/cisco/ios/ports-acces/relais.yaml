@@ -24,7 +24,7 @@ parametres:
   - id: description
     type: texte
     libelle: Description
-    motif: '^[^#?]{0,80}$'
+    motif: '^[A-Za-z0-9 ._:/,()+@=-]{0,80}$'
   - id: portfast
     type: case
     libelle: PortFast

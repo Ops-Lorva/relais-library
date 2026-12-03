@@ -29,7 +29,7 @@ YAML
 	cat >"$C/scripts/cisco/ios/exemple/run.sh" <<'SH'
 #!/bin/sh
 relais_connect "$RELAIS_ACCES_USER"
-echo "$RELAIS_PARAM_VLAN"
+vlan=$(nombre_sur vlan "${RELAIS_PARAM_VLAN:-}" 1 4094)
 ok 1
 ok 2
 SH
@@ -66,7 +66,7 @@ sortie_contient "public"
 
 cas "paramètre déclaré mais inutilisé"
 catalogue
-sed -i 's/RELAIS_PARAM_VLAN/RELAIS_PARAM_AUTRE/' "$C/scripts/cisco/ios/exemple/run.sh"
+sed -i 's/RELAIS_PARAM_VLAN:-/RELAIS_PARAM_AUTRE:-/' "$C/scripts/cisco/ios/exemple/run.sh"
 verifier
 echoue
 sortie_contient "vlan : déclaré mais jamais lu"
@@ -113,7 +113,7 @@ secret() {
 	cat >>"$C/scripts/cisco/ios/exemple/relais.yaml" <<'YAML'
 YAML
 	sed -i 's/^etapes:$/  - id: mdp\n    type: mot_de_passe\n    libelle: Secret\netapes:/' "$C/scripts/cisco/ios/exemple/relais.yaml"
-	printf 'mdp=${RELAIS_PARAM_MDP:-}\n%s\n' "$1" >>"$C/scripts/cisco/ios/exemple/run.sh"
+	printf 'mdp=$(texte_sur mdp "${RELAIS_PARAM_MDP:-}" 64 secret)\n%s\n' "$1" >>"$C/scripts/cisco/ios/exemple/run.sh"
 }
 
 cas "secret passé à conf_secret : accepté"
@@ -128,7 +128,7 @@ echoue
 sortie_contient "mdp : secret en clair"
 
 cas "secret dans un echec"
-secret 'echec "refusé : ${RELAIS_PARAM_MDP}"'
+secret 'echec "refusé : $mdp"'
 verifier
 echoue
 sortie_contient "secret en clair"
@@ -145,5 +145,50 @@ echo 'printf "%s" "$RELAIS_ACCES_PASS"' >>"$C/scripts/cisco/ios/exemple/run.sh"
 verifier
 echoue
 sortie_contient "secret en clair"
+
+# texte MOTIF LIGNE : ajoute un paramètre texte « nom » et LIGNE au script.
+texte() {
+	catalogue
+	sed -i "s/^etapes:\$/  - id: nom\\n    type: texte\\n    libelle: Nom\\n    motif: '$1'\\netapes:/" "$C/scripts/cisco/ios/exemple/relais.yaml"
+	printf '%s\n' "$2" >>"$C/scripts/cisco/ios/exemple/run.sh"
+}
+
+cas "texte passé par texte_sur : accepté"
+texte '^[A-Za-z0-9-]{1,20}$' 'nom=$(texte_sur nom "${RELAIS_PARAM_NOM:-}" 20 nom)'
+verifier
+reussi
+
+cas "texte utilisé sans texte_sur"
+texte '^[A-Za-z0-9-]{1,20}$' 'conf "hostname $RELAIS_PARAM_NOM"'
+verifier
+echoue
+sortie_contient "nom : lu sans texte_sur"
+
+cas "nombre utilisé sans nombre_sur"
+catalogue
+echo 'conf "vlan $RELAIS_PARAM_VLAN"' >>"$C/scripts/cisco/ios/exemple/run.sh"
+verifier
+echoue
+sortie_contient "vlan : lu sans"
+
+cas "motif qui laisse passer un saut de ligne"
+texte '^.{1,20}$' 'nom=$(texte_sur nom "${RELAIS_PARAM_NOM:-}" 20 nom)'
+verifier
+echoue
+sortie_contient "motif"
+
+cas "motif non ancré"
+texte '[A-Za-z]+' 'nom=$(texte_sur nom "${RELAIS_PARAM_NOM:-}" 20 nom)'
+verifier
+echoue
+sortie_contient "motif"
+
+cas "texte sans motif"
+catalogue
+sed -i 's/^etapes:$/  - id: nom\n    type: texte\n    libelle: Nom\netapes:/' "$C/scripts/cisco/ios/exemple/relais.yaml"
+echo 'nom=$(texte_sur nom "${RELAIS_PARAM_NOM:-}" 20 nom)' >>"$C/scripts/cisco/ios/exemple/run.sh"
+verifier
+echoue
+sortie_contient "motif absent"
 
 termine

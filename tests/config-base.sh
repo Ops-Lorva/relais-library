@@ -93,4 +93,17 @@ sortie_sans "Secret-1"
 derniere_ligne "secret ●●●●"
 [ "$(grep -c SECRET "$FAUX_DIR/evenements")" -ge 1 ] || faute "relais_envoyer_secret non utilisé"
 
+cas "hostname avec saut de ligne : injection refusée"
+lancer $S RELAIS_PARAM_HOSTNAME="sw
+no enable secret" RELAIS_PARAM_DOMAINE=example.net RELAIS_PARAM_UTILISATEUR=admin RELAIS_PARAM_MOT_DE_PASSE=Secret-1 RELAIS_PARAM_ENABLE_SECRET=Secret-2
+echoue
+etape_ko 1
+[ ! -s "$FAUX_DIR/journal" ] || faute "commande envoyée malgré le refus"
+
+cas "secret avec « ? » refusé sans être affiché"
+lancer $S $P RELAIS_PARAM_MOT_DE_PASSE="abc?def"
+echoue
+etape_ko 1
+sortie_sans "abc?def"
+
 termine

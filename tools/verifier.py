@@ -162,6 +162,7 @@ def verifier_manifeste(racine, dossier, fautes):
             fautes.append(f"étape {n} annoncée mais non déclarée")
 
     verifier_secrets(declares, code, exe, fautes)
+    verifier_entrees(declares, code, exe, fautes)
 
     slug = os.path.basename(dossier)
     if not os.path.isfile(os.path.join(racine, "tests", slug + ".sh")):
@@ -198,6 +199,61 @@ def verifier_secrets(declares, code, exe, fautes):
             if re.search(rf"\$\{{?{v}\b", l) and interdit.search(l):
                 fautes.append(f"{exe}:{n} : {v} : secret en clair "
                               "(passer par conf_secret ou relais_envoyer_secret)")
+
+
+# Chaînes qu'aucun motif ne doit accepter : caractères de contrôle, « ? »
+# (aide de la CLI IOS), « | » (filtre de sortie).
+INJECTIONS = ["a\nb", "a\rb", "a\x00b", "a\tb", "a\x1bb", "a?b", "a|b", "a\n"]
+# Paramètres pris tels quels par l'exécutable : validés par une aide.
+VALIDES_PAR = {
+    "nombre": r"nombre_sur", "vlan": r"nombre_sur",
+    "texte": r"texte_sur", "mot_de_passe": r"texte_sur", "ip": r"texte_sur",
+    "reseau": r"texte_sur", "fichier": r"texte_sur",
+    "interface": r"ports\b|texte_sur",
+}
+
+
+def verifier_motif(nom, p, fautes):
+    motif = p.get("motif")
+    if motif is None:
+        if p.get("type") == "texte":
+            fautes.append(f"paramètre {nom} : motif absent (liste blanche obligatoire pour un texte)")
+        return
+    motif = str(motif)
+    if not (motif.startswith("^") and motif.endswith("$")):
+        fautes.append(f"paramètre {nom} : motif non ancré par ^ et $")
+    try:
+        r = re.compile(motif)
+    except re.error as e:
+        fautes.append(f"paramètre {nom} : motif invalide ({e})")
+        return
+    for s in INJECTIONS:
+        if r.fullmatch(s):
+            fautes.append(f"paramètre {nom} : le motif accepte {s!r}")
+
+
+def verifier_entrees(declares, code, exe, fautes):
+    """Chaque lecture d'un paramètre libre passe par texte_sur, nombre_sur
+    ou ports (listes de ports), sur la même ligne."""
+    lignes = [l for l in code.splitlines() if not l.lstrip().startswith("#")]
+    for pid, p in declares.items():
+        verifier_motif(pid, p, fautes)
+        t = p.get("type")
+        if t == "choix":
+            aide = r"ports\b|texte_sur" if p.get("source") else None
+        else:
+            aide = VALIDES_PAR.get(t)
+        if aide is None:
+            continue
+        noms = [f"RELAIS_PARAM_{pid.upper()}"]
+        if t == "fichier":
+            noms += [f"RELAIS_PARAM_{pid.upper()}_MD5", f"RELAIS_PARAM_{pid.upper()}_TAILLE"]
+        for v in noms:
+            aide_v = r"nombre_sur" if v.endswith("_TAILLE") else aide
+            for l in lignes:
+                if re.search(rf"\b{v}\b", l) and not re.search(aide_v, l):
+                    fautes.append(f"paramètre {pid} : lu sans {aide_v.replace(chr(92) + 'b', '')} ({v}) : {l.strip()}")
+                    break
 
 
 def verifier_fichier(dossier, fautes):
