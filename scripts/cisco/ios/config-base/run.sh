@@ -1,0 +1,120 @@
+#!/bin/sh
+# Configuration de base (Cisco IOS / IOS-XE) : identité, comptes, NTP, SSH,
+# lignes VTY et console.
+set -eu
+exec 3>&1
+. "${RELAIS_AIDE:?RELAIS_AIDE absent : bibliothèque d'aide introuvable}"
+
+courante=1
+ok() { echo "@etape $1 ok ${2:-}" >&3; courante=$(($1 + 1)); }
+echec() { echo "@etape $courante ko $*" >&3; echo "$*" >&2; exit 1; }
+vrai() { case ${1:-} in true | 1 | oui | yes | on) return 0 ;; *) return 1 ;; esac; }
+
+# cmd LIGNE [DÉLAI] : envoie une commande, rend la sortie jusqu'à l'invite.
+cmd() {
+	relais_envoyer "$1"
+	relais_attendre_invite '[>#] *$' "${2:-60}" || echec "pas de réponse de l'équipement à « $1 »"
+}
+
+# conf LIGNE : ligne de configuration, refusée → échec.
+conf() {
+	_s=$(cmd "$1")
+	case $_s in
+	*"% Invalid input"* | *"% Incomplete command"* | *"% Ambiguous command"*) echec "commande refusée par l'équipement : $1" ;;
+	esac
+}
+
+# dialogue LIGNE [OUI_NON] [DÉLAI] : envoie une commande et répond aux
+# questions d'IOS (Entrée pour « […]? » et « [confirm] », jamais pour un
+# effacement ; OUI_NON pour « [yes/no] »), jusqu'à l'invite.
+dialogue() {
+	relais_envoyer "$1"
+	_tout=
+	while :; do
+		_m=$(relais_attendre_invite '(\]\?|\[confirm\]|\[yes/no\]:?|[>#]) *$' "${3:-120}") ||
+			echec "pas de réponse de l'équipement à « $1 »"
+		_tout="$_tout$_m
+"
+		_der=$(printf '%s\n' "$_m" | awk 'NF {l = $0} END {print l}')
+		case $_der in
+		*[Ee]rase*) relais_envoyer n ;;
+		*'[yes/no]'*)
+			[ -n "${2:-}" ] || echec "question inattendue : $_der"
+			relais_envoyer "$2"
+			;;
+		*'[confirm]'* | *']?'*) relais_envoyer "" ;;
+		*) break ;;
+		esac
+	done
+	printf '%s' "$_tout"
+}
+
+# conf_secret LIGNE AFFICHAGE : comme conf, sans jamais écrire LIGNE.
+conf_secret() {
+	_s=$(cmd "$1")
+	case $_s in
+	*"% Invalid input"* | *"% Incomplete command"* | *"% Ambiguous command"*) echec "commande refusée par l'équipement : $2" ;;
+	esac
+}
+
+# 1. Paramètres
+hostname=${RELAIS_PARAM_HOSTNAME:-}
+domaine=${RELAIS_PARAM_DOMAINE:-}
+utilisateur=${RELAIS_PARAM_UTILISATEUR:-}
+mdp=${RELAIS_PARAM_MOT_DE_PASSE:-}
+enable=${RELAIS_PARAM_ENABLE_SECRET:-}
+banniere=${RELAIS_PARAM_BANNIERE:-}
+ntp=${RELAIS_PARAM_NTP:-}
+inactif=${RELAIS_PARAM_EXEC_TIMEOUT:-10}
+[ -n "$hostname" ] && [ -n "$domaine" ] && [ -n "$utilisateur" ] || echec "nom, domaine et utilisateur sont obligatoires"
+[ -n "$mdp" ] && [ -n "$enable" ] || echec "mot de passe et enable secret sont obligatoires"
+case "$mdp$enable" in *' '* | *'?'*) echec "les mots de passe ne doivent contenir ni espace ni « ? »" ;; esac
+case $banniere in *'#'*) echec "la bannière ne doit pas contenir « # »" ;; esac
+case $inactif in '' | *[!0-9]*) echec "délai d'inactivité invalide" ;; esac
+case $RELAIS_CONNEXION in telnet:*) echec "connexion telnet : les VTY passeraient en SSH seul et couperaient la session, passer par SSH ou la console" ;; esac
+ok 1 "$hostname.$domaine"
+
+# 2. Identité et comptes
+relais_connect acces || echec "connexion à l'équipement impossible ($RELAIS_CONNEXION)"
+cmd "terminal length 0" >/dev/null
+conf "configure terminal"
+conf "hostname $hostname"
+conf "ip domain-name $domaine"
+conf_secret "username $utilisateur privilege 15 secret $mdp" "username $utilisateur privilege 15 secret ●●●●"
+conf_secret "enable secret $enable" "enable secret ●●●●"
+conf "service password-encryption"
+[ -z "$banniere" ] || conf "banner motd #$banniere#"
+ok 2 "utilisateur $utilisateur"
+
+# 3. Services
+[ -z "$ntp" ] || conf "ntp server $ntp"
+conf "no ip http server"
+conf "no ip http secure-server"
+ok 3
+
+# 4. SSH : clé RSA (conservée si elle existe), puis lignes
+sortie=$(dialogue "crypto key generate rsa general-keys modulus 2048" "no" 300)
+case $sortie in
+*"already have RSA keys"*) cles="clés RSA existantes conservées" ;;
+*"[OK]"*) cles="clé RSA 2048 générée" ;;
+*) echec "génération de la clé RSA non confirmée" ;;
+esac
+conf "ip ssh version 2"
+conf "line vty 0 15"
+conf "login local"
+conf "transport input ssh"
+conf "exec-timeout $inactif 0"
+conf "line con 0"
+conf "login local"
+conf "exec-timeout $inactif 0"
+conf "end"
+ok 4 "$cles, VTY en SSH seul"
+
+# 5. Enregistrement
+if vrai "${RELAIS_PARAM_ENREGISTRER:-}"; then
+	sortie=$(cmd "write memory" 120)
+	case $sortie in *"[OK]"*) ;; *) echec "write memory non confirmé" ;; esac
+	ok 5 "enregistré"
+else
+	ok 5 "non enregistré"
+fi

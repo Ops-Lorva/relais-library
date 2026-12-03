@@ -1,0 +1,56 @@
+nom: Remplacer la configuration
+description: Remplace toute la running-config par un fichier de la bibliothèque (configure replace), avec retour arrière automatique si la session est perdue avant confirmation.
+version: 1.0.0
+public: technicien
+besoin: [equipement]
+parametres:
+  - id: acces
+    type: identifiant
+    libelle: Identifiant de l'équipement
+    requis: true
+  - id: config
+    type: fichier
+    libelle: Configuration complète
+    requis: true
+    aide: Une configuration complète (show running-config), pas un extrait.
+  - id: protocole
+    type: choix
+    options: [tftp, http]
+    defaut: tftp
+    libelle: Protocole de copie
+  - id: delai
+    type: nombre
+    min: 1
+    max: 120
+    defaut: 5
+    libelle: Retour arrière automatique après (minutes)
+  - id: confirmer
+    type: case
+    libelle: Je confirme le remplacement complet de la running-config
+    requis: true
+    defaut: false
+  - id: enregistrer
+    type: case
+    libelle: Enregistrer après confirmation (write memory)
+    defaut: false
+  - id: ip_boitier
+    type: ip
+    libelle: Adresse du boîtier vue de l'équipement
+    aide: Vide = déduite automatiquement (adresse SSH, ou première interface active en console).
+etapes:
+  - Paramètres vérifiés
+  - Équipement joint
+  - Archive et sauvegarde prêtes
+  - Configuration remplacée
+  - Remplacement confirmé
+duree_max: 20m
+executable: run.sh
+compatibilite: [IOS 12.2(33)SRA, 12.4(20)T, 15.x, IOS-XE]
+notes: >-
+  Utilise configure replace <url> force time <n> puis configure confirm : si
+  la session tombe avant la confirmation (accès de gestion modifié), l'IOS
+  revient seul à l'ancienne config au bout du délai. L'option time exige la
+  fonction archive : si aucun « path » d'archive n'existe, le script ajoute
+  « archive / path flash:relais-archive ». Certaines lignes (crypto, licences,
+  modules) peuvent demander plusieurs passes ; un échec laisse l'ancienne
+  config en place.

@@ -1,0 +1,23 @@
+nom: Diagnostic
+description: Relevé en lecture seule — version, matériel, environnement, interfaces, voisins CDP et LLDP, VLAN, spanning-tree, PoE, journal — avec un résumé de l'état des ports.
+version: 1.0.0
+public: technicien
+besoin: [equipement]
+parametres:
+  - id: acces
+    type: identifiant
+    libelle: Identifiant de l'équipement
+    requis: true
+etapes:
+  - Équipement joint
+  - Système
+  - Interfaces
+  - Voisins
+  - Commutation et journal
+duree_max: 5m
+executable: run.sh
+compatibilite: [IOS 12.2 et plus, IOS-XE]
+notes: >-
+  Aucune modification. Les commandes absentes de la plateforme (PoE, LLDP,
+  VLAN sur un routeur…) sont signalées et sautées. show environment all
+  n'existe que sur les Catalyst ; sinon, show environment.
