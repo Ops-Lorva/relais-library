@@ -1,0 +1,60 @@
+nom: Port-security
+description: Configure la sécurité de port (nombre d'adresses, sticky, mode de violation), affiche l'état, ou remet en service un port bloqué.
+version: 1.0.0
+public: technicien
+besoin: [equipement]
+parametres:
+  - id: acces
+    type: identifiant
+    libelle: Identifiant de l'équipement
+    requis: true
+  - id: action
+    type: choix
+    options: [etat, configurer, reactiver]
+    defaut: etat
+    libelle: Action
+  - id: ports
+    type: choix
+    source: interfaces
+    multiple: true
+    libelle: Ports
+    visible_si: action!=etat
+  - id: maximum
+    type: nombre
+    min: 1
+    max: 100
+    defaut: 2
+    libelle: Adresses MAC autorisées par port
+    visible_si: action=configurer
+  - id: sticky
+    type: case
+    libelle: Retenir les adresses apprises (sticky)
+    defaut: true
+    visible_si: action=configurer
+  - id: violation
+    type: choix
+    options: [restrict, protect, shutdown]
+    defaut: restrict
+    libelle: En cas de violation
+    aide: restrict bloque et journalise ; shutdown met le port en err-disabled.
+    visible_si: action=configurer
+  - id: oublier_sticky
+    type: case
+    libelle: Oublier les adresses retenues (sticky) du port
+    defaut: false
+    visible_si: action=reactiver
+  - id: enregistrer
+    type: case
+    libelle: Enregistrer (write memory)
+    defaut: false
+etapes:
+  - Équipement joint
+  - Action faite
+  - Enregistrement
+duree_max: 5m
+executable: run.sh
+compatibilite: [Catalyst IOS 12.2(25) et plus, Catalyst IOS-XE]
+notes: >-
+  La sécurité de port exige un port en mode access statique : un autre mode
+  est refusé. clear port-security sticky interface efface les adresses
+  retenues ; elles sont réapprises au prochain trafic.

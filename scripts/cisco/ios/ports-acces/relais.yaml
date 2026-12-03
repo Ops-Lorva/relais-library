@@ -1,0 +1,55 @@
+nom: Ports d'accès
+description: Passe des ports en accès — VLAN de données et de voix, description, PortFast et BPDU Guard. Refuse un port en trunk sauf forçage.
+version: 1.0.0
+public: technicien
+besoin: [equipement]
+parametres:
+  - id: acces
+    type: identifiant
+    libelle: Identifiant de l'équipement
+    requis: true
+  - id: ports
+    type: choix
+    source: interfaces
+    multiple: true
+    libelle: Ports
+    requis: true
+  - id: vlan
+    type: vlan
+    libelle: VLAN de données
+    requis: true
+  - id: vlan_voix
+    type: vlan
+    libelle: VLAN voix
+  - id: description
+    type: texte
+    libelle: Description
+    motif: '^[^#?]{0,80}$'
+  - id: portfast
+    type: case
+    libelle: PortFast
+    defaut: true
+  - id: bpduguard
+    type: case
+    libelle: BPDU Guard
+    defaut: true
+  - id: forcer
+    type: case
+    libelle: Modifier aussi les ports en trunk
+    defaut: false
+  - id: enregistrer
+    type: case
+    libelle: Enregistrer (write memory)
+    defaut: false
+etapes:
+  - Paramètres vérifiés
+  - Ports et VLAN contrôlés
+  - Ports configurés
+  - Enregistrement
+duree_max: 5m
+executable: run.sh
+compatibilite: [Catalyst IOS 12.2 et plus, Catalyst IOS-XE]
+notes: >-
+  Le VLAN doit exister (show vlan id). Un port vu en trunk (Administrative
+  Mode) est refusé sans forçage, pour ne pas couper une liaison montante.
+  spanning-tree portfast affiche un avertissement normal sur les Catalyst.

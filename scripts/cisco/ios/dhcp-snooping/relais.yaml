@@ -1,0 +1,49 @@
+nom: DHCP snooping
+description: Active le DHCP snooping sur des VLAN, avec les ports de confiance (vers le serveur DHCP ou le cœur) déclarés avant l'activation.
+version: 1.0.0
+public: technicien
+besoin: [equipement]
+parametres:
+  - id: acces
+    type: identifiant
+    libelle: Identifiant de l'équipement
+    requis: true
+  - id: vlans
+    type: texte
+    libelle: VLAN protégés
+    requis: true
+    motif: '^[0-9]+(-[0-9]+)?(,[0-9]+(-[0-9]+)?)*$'
+  - id: confiance
+    type: choix
+    source: interfaces
+    multiple: true
+    libelle: Ports de confiance (vers le serveur DHCP)
+    requis: true
+  - id: option82
+    type: case
+    libelle: Insérer l'option 82
+    defaut: false
+    aide: Laisser décoché si le serveur DHCP n'attend pas l'option 82 (cas le plus courant).
+  - id: confirmer
+    type: case
+    libelle: Je confirme — un serveur DHCP derrière un port non déclaré ne sera plus servi
+    requis: true
+    defaut: false
+  - id: enregistrer
+    type: case
+    libelle: Enregistrer (write memory)
+    defaut: false
+etapes:
+  - Paramètres vérifiés
+  - Ports de confiance déclarés
+  - DHCP snooping actif
+  - Enregistrement
+duree_max: 5m
+executable: run.sh
+compatibilite: [Catalyst IOS 12.2 et plus, Catalyst IOS-XE]
+notes: >-
+  Par défaut, un Catalyst insère l'option 82 dès que le snooping est actif,
+  et beaucoup de serveurs DHCP rejettent alors les requêtes venant d'un port
+  non sûr : le script envoie no ip dhcp snooping information option, sauf si
+  la case est cochée. Les ports de confiance sont déclarés avant
+  l'activation globale.
