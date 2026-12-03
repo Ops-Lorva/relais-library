@@ -107,4 +107,43 @@ verifier
 echoue
 sortie_contient "dure_max"
 
+# secret CODE : ajoute un paramètre mot_de_passe « mdp » et CODE au script.
+secret() {
+	catalogue
+	cat >>"$C/scripts/cisco/ios/exemple/relais.yaml" <<'YAML'
+YAML
+	sed -i 's/^etapes:$/  - id: mdp\n    type: mot_de_passe\n    libelle: Secret\netapes:/' "$C/scripts/cisco/ios/exemple/relais.yaml"
+	printf 'mdp=${RELAIS_PARAM_MDP:-}\n%s\n' "$1" >>"$C/scripts/cisco/ios/exemple/run.sh"
+}
+
+cas "secret passé à conf_secret : accepté"
+secret 'conf_secret "enable secret $mdp" "enable secret ●●●●"'
+verifier
+reussi
+
+cas "secret affiché par echo"
+secret 'echo "mot de passe : $mdp"'
+verifier
+echoue
+sortie_contient "mdp : secret en clair"
+
+cas "secret dans un echec"
+secret 'echec "refusé : ${RELAIS_PARAM_MDP}"'
+verifier
+echoue
+sortie_contient "secret en clair"
+
+cas "secret envoyé par conf"
+secret 'conf "enable secret $mdp"'
+verifier
+echoue
+sortie_contient "secret en clair"
+
+cas "mot de passe d'un identifiant affiché"
+catalogue
+echo 'printf "%s" "$RELAIS_ACCES_PASS"' >>"$C/scripts/cisco/ios/exemple/run.sh"
+verifier
+echoue
+sortie_contient "secret en clair"
+
 termine

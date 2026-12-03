@@ -82,4 +82,15 @@ echoue
 sortie_sans "Secret-2"
 derniere_ligne "enable secret ●●●●"
 
+cas "secret sans réponse : jamais affiché, envoyé en secret"
+scenario <<'IOS'
+>>> username .*
+@invite
+IOS
+lancer $S $P
+echoue
+sortie_sans "Secret-1"
+derniere_ligne "secret ●●●●"
+[ "$(grep -c SECRET "$FAUX_DIR/evenements")" -ge 1 ] || faute "relais_envoyer_secret non utilisé"
+
 termine

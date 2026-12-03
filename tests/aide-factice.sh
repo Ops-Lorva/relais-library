@@ -1,5 +1,5 @@
 # Bibliothèque d'aide factice : même interface que la bibliothèque du boîtier
-# (relais_connect, relais_envoyer, relais_attendre_invite,
+# (relais_connect, relais_envoyer, relais_envoyer_secret, relais_attendre_invite,
 # relais_console_login, relais_break, relais_ip_vers), mais l'équipement est
 # un scénario enregistré dans $FAUX_DIR/scenario :
 #
@@ -77,4 +77,13 @@ relais_attendre_invite() {
 	_der=$(awk 'NF {l = $0} END {print l}' "$FAUX_DIR/segment")
 	mv "$FAUX_DIR/segment" "$FAUX_DIR/segment.lu"
 	printf '%s\n' "$_der" | grep -Eq -- "$_motif"
+}
+
+# relais_envoyer_secret LIGNE : comme relais_envoyer, pour une ligne qui
+# contient un secret. La vraie aide ne l'écrit nulle part et masque son écho ;
+# la fausse la note dans le journal (ce que l'équipement reçoit), jamais
+# dans la sortie.
+relais_envoyer_secret() {
+	echo "SECRET" >>"$FAUX_DIR/evenements"
+	relais_envoyer "$1"
 }

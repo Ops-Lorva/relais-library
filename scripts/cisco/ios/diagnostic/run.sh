@@ -10,10 +10,16 @@ ok() { echo "@etape $1 ok ${2:-}" >&3; courante=$(($1 + 1)); }
 echec() { echo "@etape $courante ko $*" >&3; echo "$*" >&2; exit 1; }
 vrai() { case ${1:-} in true | 1 | oui | yes | on) return 0 ;; *) return 1 ;; esac; }
 
-# cmd LIGNE [DÉLAI] : envoie une commande, rend la sortie jusqu'à l'invite.
+# cmd LIGNE [DÉLAI] [AFFICHAGE] : envoie une commande, rend la sortie jusqu'à
+# l'invite. Avec AFFICHAGE (ligne qui contient un secret, masqué), la ligne
+# part par relais_envoyer_secret et seul AFFICHAGE apparaît dans les messages.
 cmd() {
-	relais_envoyer "$1"
-	relais_attendre_invite '[>#] *$' "${2:-60}" || echec "pas de réponse de l'équipement à « $1 »"
+	if [ -n "${3:-}" ]; then
+		relais_envoyer_secret "$1"
+	else
+		relais_envoyer "$1"
+	fi
+	relais_attendre_invite '[>#] *$' "${2:-60}" || echec "pas de réponse de l'équipement à « ${3:-$1} »"
 }
 
 # conf LIGNE : ligne de configuration, refusée → échec.
@@ -21,6 +27,15 @@ conf() {
 	_s=$(cmd "$1")
 	case $_s in
 	*"% Invalid input"* | *"% Incomplete command"* | *"% Ambiguous command"*) echec "commande refusée par l'équipement : $1" ;;
+	esac
+}
+
+# conf_secret LIGNE AFFICHAGE : comme conf, pour une ligne qui contient un
+# secret ; la sortie (écho compris) est jetée, seul AFFICHAGE est montré.
+conf_secret() {
+	_s=$(cmd "$1" 60 "$2")
+	case $_s in
+	*"% Invalid input"* | *"% Incomplete command"* | *"% Ambiguous command"*) echec "commande refusée par l'équipement : $2" ;;
 	esac
 }
 

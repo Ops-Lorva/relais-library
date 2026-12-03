@@ -161,9 +161,43 @@ def verifier_manifeste(racine, dossier, fautes):
         if int(n) > len(etapes):
             fautes.append(f"étape {n} annoncée mais non déclarée")
 
+    verifier_secrets(declares, code, exe, fautes)
+
     slug = os.path.basename(dossier)
     if not os.path.isfile(os.path.join(racine, "tests", slug + ".sh")):
         fautes.append(f"aucun test tests/{slug}.sh")
+
+
+def verifier_secrets(declares, code, exe, fautes):
+    """Un secret (paramètre mot_de_passe, _PASS ou _ENABLE d'un identifiant,
+    et toute variable shell qui en est tirée) ne passe jamais par echo,
+    printf, echec, ni par cmd, conf, dialogue ou relais_envoyer : seulement
+    par conf_secret ou relais_envoyer_secret."""
+    secrets = set()
+    for pid, p in declares.items():
+        if p.get("type") == "mot_de_passe":
+            secrets.add(f"RELAIS_PARAM_{pid.upper()}")
+        if p.get("type") == "identifiant":
+            secrets.update({f"RELAIS_{pid.upper()}_PASS", f"RELAIS_{pid.upper()}_ENABLE"})
+    if not secrets:
+        return
+    lignes = [l for l in code.splitlines() if not l.lstrip().startswith("#")]
+    while True:
+        avant = len(secrets)
+        for l in lignes:
+            m = re.match(r"^\s*([A-Za-z_][A-Za-z0-9_]*)=(.*)$", l)
+            if m and any(re.search(rf"\$\{{?{v}\b", m.group(2)) for v in secrets):
+                secrets.add(m.group(1))
+        if len(secrets) == avant:
+            break
+    interdit = re.compile(r"\b(echo|printf|echec|cmd|conf|dialogue|relais_envoyer)\b(?!_secret)")
+    for n, l in enumerate(code.splitlines(), 1):
+        if l.lstrip().startswith("#"):
+            continue
+        for v in sorted(secrets):
+            if re.search(rf"\$\{{?{v}\b", l) and interdit.search(l):
+                fautes.append(f"{exe}:{n} : {v} : secret en clair "
+                              "(passer par conf_secret ou relais_envoyer_secret)")
 
 
 def verifier_fichier(dossier, fautes):
