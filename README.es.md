@@ -36,11 +36,13 @@ El repositorio no incluye ninguna imagen de sistema (por licencias): cada uno ap
 |---|---|---|
 | `cisco/scripts/ios` | `push-config` | Envía un archivo de configuración desde la caja (TFTP o HTTP) a la startup-config (reemplazada) o a la running-config (fusionada) |
 | `cisco/scripts/ios` | `push-ios` | Envía una imagen IOS: espacio libre, copia, `verify /md5`, `boot system` (la imagen anterior queda de respaldo), guardado, reinicio a petición |
+| `cisco/scripts/ios` | `ios-upgrade` | Actualización IOS asistida lanzada por el cliente desde una operación preparada: cada salvaguarda se vuelve a comprobar, la configuración va al hub primero, versión comprobada al volver, alerta si el equipo no vuelve |
 | `cisco/scripts/ios` | `replace-config` | Reemplaza toda la running-config (`configure replace` con reversión automática) |
 | `cisco/scripts/ios` | `backup-config` | Copia de seguridad de la running-config y la startup-config en la caja |
-| `cisco/scripts/ios` | `get-config` | Recupera la running-config, la startup-config y `show version`, enviadas al hub como archivos |
+| `cisco/scripts/ios` | `get-config` | Recupera la running-config, la startup-config y `show version`, enviadas al hub como archivos; las configuraciones entran en el historial del equipo (rol `sauvegarde-config`) |
 | `cisco/scripts/ios` | `diagnostic` | Informe de estado en solo lectura |
-| `cisco/scripts/ios` | `inventory` | Inventario legible: software, números de serie y módulos, vecinos CDP/LLDP, interfaces, en un informe Markdown enviado al hub |
+| `cisco/scripts/ios` | `inventory` | Inventario legible: software, números de serie y módulos, vecinos CDP/LLDP, interfaces, en un informe Markdown enviado al hub; describe el equipo al hub (rol `inventaire`) |
+| `cisco/scripts/ios` | `storage-inventory` | Espacio libre y archivos de la flash, en servicio o inactivos, para el hub; borra los archivos inactivos que se le indican (rol `inventaire-stockage`) |
 | `cisco/scripts/ios` | `base-config` | Nombre, dominio, usuario local, enable secret, banner, NTP, SSH v2, VTY |
 | `cisco/scripts/ios` | `vlan-trunk` | Crea una VLAN y la añade a los trunks 802.1Q |
 | `cisco/scripts/ios` | `access-ports` | Puertos de acceso: VLAN de datos y de voz, PortFast, BPDU Guard |
@@ -56,6 +58,7 @@ El repositorio no incluye ninguna imagen de sistema (por licencias): cada uno ap
 | `cisco/scripts/ios` | `password-recovery` | Recuperación de contraseña por ROMMON (consola) |
 | `cisco/scripts/ios` | `factory-reset` | Restablecimiento de fábrica (consola) |
 | `cisco/scripts/iosxe` | `push-ios-install` | Actualiza toda una pila en modo INSTALL, con la versión comprobada en cada miembro |
+| `cisco/scripts/iosxe` | `ios-upgrade-install` | Actualización asistida de un conmutador solo en modo INSTALL, lanzada por el cliente desde una operación preparada |
 | `cisco/scripts/iosxe` | `bundle-to-install` | Pasa un Catalyst 9000 del modo BUNDLE al modo INSTALL |
 | `cisco/scripts/iosxe` | `stack-status` | Miembros y cables de la pila, prioridad, renumeración |
 | `cisco/scripts/iosxe` | `install-cleanup` | `install remove inactive` |

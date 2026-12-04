@@ -134,6 +134,37 @@ etapes_ok() {
 depose() {
 	grep -qxF -- "DEPOSER $1" "$FAUX_DIR/evenements" && [ -f "$FAUX_DIR/depots/$1" ] || faute "non déposé : $1"
 }
+# depose_type TYPE NOM : NOM a été déposé comme configuration TYPE
+# (relais_deposer --type).
+depose_type() {
+	grep -qxF -- "TYPE $1 $2" "$FAUX_DIR/evenements" || faute "non déposé comme $1 : $2"
+}
+
+# Lignes structurées de la sortie (@equipement, @interface…), lues comme
+# l'agent par _faux_lignes (aide-factice.sh).
+_lignes() { (. "$RACINE/tests/aide-factice.sh" && _faux_lignes "$FAUX_DIR/sortie"); }
+# lignes_valides : aucune ligne structurée mal formée.
+lignes_valides() {
+	_k=$(_lignes | grep '^ko' | head -n1 | cut -f2-)
+	[ -z "$_k" ] || faute "ligne structurée mal formée : $_k"
+}
+# lignes_ko : nombre de lignes structurées mal formées.
+lignes_ko() { _lignes | grep -c '^ko' || true; }
+# lignes_de TYPE : les lignes bien formées de ce type (clé=valeur séparées
+# par des tabulations).
+lignes_de() { _lignes | awk -F'\t' -v t="$1" '$1 == "ok" && $2 == t' | cut -f3-; }
+# ligne TYPE CLÉ=VALEUR… : une ligne de ce type porte tous ces champs.
+ligne() {
+	_t=$1
+	shift
+	_l=$(lignes_de "$_t")
+	for _c in "$@"; do
+		_l=$(printf '%s\n' "$_l" | awk -F'\t' -v c="$_c" '{ for (i = 1; i <= NF; i++) if ($i == c) { print; next } }')
+	done
+	[ -n "$_l" ] || faute "aucune ligne @$_t avec : $*"
+}
+# pas_de_ligne TYPE : aucune ligne de ce type.
+pas_de_ligne() { [ -z "$(lignes_de "$1")" ] || faute "ligne @$1 inattendue : $(lignes_de "$1" | head -n1)"; }
 etape_ko() { grep -q "^@etape $1 ko" "$FAUX_DIR/sortie" || faute "étape $1 non ko"; }
 
 # termine : à appeler en fin de fichier de test.

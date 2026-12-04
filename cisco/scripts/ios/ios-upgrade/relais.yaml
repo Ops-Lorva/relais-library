@@ -1,0 +1,75 @@
+nom: Assisted IOS upgrade
+description: Upgrade prepared by a technician and started by the client — checks the device against the image, saves the configuration to the hub, copies and checks the image, boots it with the running one as fallback, reloads and checks the version on return.
+version: 1.0.0
+public: client
+besoin: [equipement]
+parametres:
+  - id: acces
+    type: identifiant
+    libelle: Device credential
+    aide: Empty = console or telnet line that asks for no login. Over SSH a credential is needed.
+  - id: image
+    type: fichier
+    libelle: Image to install
+    requis: true
+  - id: liberer_flash
+    type: case
+    libelle: Delete inactive images if the flash is too full
+    aide: Only images that neither run nor are named by boot system; never the running image.
+    defaut: false
+  - id: protocole
+    type: choix
+    options: [http, tftp]
+    defaut: http
+    libelle: Copy protocol
+    aide: HTTP is faster; some old IOS releases limit TFTP to 32 MiB.
+  - id: delai_retour
+    type: nombre
+    libelle: Minutes to wait for the device after the reload
+    min: 5
+    max: 120
+    defaut: 20
+  - id: modeles
+    type: texte
+    libelle: Models the image is made for
+    aide: Comma-separated (WS-C2960X-24PS-L,WS-C2960X-48FPD-L); empty = the platform of the image name is checked alone.
+    motif: '^([A-Za-z0-9/._-]+(, ?[A-Za-z0-9/._-]+)*)?$'
+  - id: rommon_min
+    type: texte
+    libelle: Minimum ROMMON version
+    aide: Empty = from rommon-min.txt of the script, if the image is listed there.
+    motif: '^([0-9][0-9A-Za-z.()]*)?$'
+  - id: ip_boitier
+    type: ip
+    libelle: Box address as seen from the device
+    aide: Empty = found automatically (SSH address, or first active interface on the console).
+etapes:
+  - Parameters checked
+  - Device checked against the image
+  - Configuration saved to the hub
+  - Flash space checked
+  - Image copied and checked
+  - Boot set and saved
+  - Reload
+  - Device back on the new version
+duree_max: 3h
+executable: run.sh
+depose: true
+compatibilite: [Classic IOS (Catalyst 2960, 3560, standalone 3750, ISR G2), IOS-XE in BUNDLE mode (ISR 4000, Catalyst 4500-E)]
+notes: >-
+  Meant for an operation prepared on the hub (public client): the hub checks
+  the model and the space when preparing, and this script checks everything
+  again on the device, refusing at the first doubt. Refused: INSTALL mode
+  (ios-upgrade-install in cisco/scripts/iosxe), stacks, dual supervisors,
+  an image whose name does not start like the running image (c2960x,
+  isr4300…), a model outside « modeles » when given, a ROMMON older than
+  « rommon_min » or than the line of rommon-min.txt matching the image (the
+  ROMMON is never upgraded). Order: the running-config is sent to the hub as
+  a typed deposit (running) before any change; inactive images are deleted
+  only with liberer_flash; verify /md5 must give the hash of the library
+  before boot system. boot system: new image first, running image second
+  (one line with « ; » on a Catalyst switch). After the reload, the console
+  is followed up to the prompt, SSH and telnet are tried again until
+  delai_retour runs out; a device not back in time raises an @alerte line
+  (event equipement.non_revenu on the hub) and the run fails. On return, the
+  running image must be the new one.

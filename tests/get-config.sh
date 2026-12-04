@@ -22,7 +22,9 @@ interface GigabitEthernet1/0/1
 end
 >>> show version
 Cisco IOS Software, C2960X Software (C2960X-UNIVERSALK9-M), Version 15.2(7)E8, RELEASE SOFTWARE (fc3)
+BOOTLDR: C2960X Boot Loader (C2960X-HBOOT-M) Version 15.2(7r)E1, RELEASE SOFTWARE (fc1)
 sw-test uptime is 3 weeks, 2 days, 4 hours, 11 minutes
+System image file is "flash:/c2960x-universalk9-mz.152-7.E8.bin"
 Model number                    : WS-C2960X-24PS-L
 System serial number            : FOC0000X0AA
 IOS
@@ -118,6 +120,81 @@ lancer $S
 reussi
 ls "$FAUX_DIR"/sw-test-*-running.cfg >/dev/null 2>&1 || faute "running-config absente du dossier de l'exécution"
 ! ls "$RACINE"/sw-test-* >/dev/null 2>&1 || faute "fichier écrit hors du dossier de l'exécution"
+
+cas "dépôts typés : running et startup sont des configurations"
+equipement
+scenario <<'IOS'
+>>> show startup-config
+Using 1520 out of 524288 bytes
+hostname sw-test
+end
+IOS
+lancer $S
+reussi
+r=$(basename "$(fichier -running.cfg)")
+s=$(basename "$(fichier -startup.cfg)")
+depose_type running "$r"
+depose_type startup "$s"
+! grep -q '^TYPE .*-version\.txt$' "$FAUX_DIR/evenements" || faute "show version déposée comme configuration"
+
+cas "ligne @equipement pour le hub"
+equipement
+lancer $S
+reussi
+lignes_valides
+ligne equipement serie=FOC0000X0AA nom=sw-test modele=WS-C2960X-24PS-L 'version=15.2(7)E8' plateforme=c2960x \
+	'rommon=15.2(7r)E1' adresse=198.51.100.2 mode=bundle
+
+cas "sans identifiant : console sans login"
+equipement
+lancer $S RELAIS_CONNEXION=console:console1 RELAIS_ACCES_USER= RELAIS_ACCES_PASS= RELAIS_ACCES_ENABLE=
+reussi
+etapes_ok 5
+grep -qx 'CONNECT console:console1 ' "$FAUX_DIR/evenements" || faute "connexion sans identifiant attendue"
+! grep -q '^LOGIN' "$FAUX_DIR/evenements" || faute "authentification sans identifiant"
+grep -q 'running\.cfg$' "$FAUX_DIR/evenements" || faute "running non déposée"
+
+cas "sans identifiant : mode utilisateur, enable sans mot de passe"
+equipement
+scenario <<'IOS'
+>>>
+@invite Switch>
+>>> enable
+IOS
+lancer $S RELAIS_CONNEXION=console:console1 RELAIS_ACCES_USER= RELAIS_ACCES_PASS= RELAIS_ACCES_ENABLE=
+reussi
+envoye "enable"
+
+cas "sans identifiant : login demandé, échec net sans insister"
+scenario <<'IOS'
+>>>
+@invite Username:
+IOS
+lancer $S RELAIS_CONNEXION=console:console1 RELAIS_ACCES_USER= RELAIS_ACCES_PASS= RELAIS_ACCES_ENABLE=
+echoue
+etape_ko 1
+derniere_ligne "asks for a login"
+[ "$(wc -l <"$FAUX_DIR/journal")" -eq 1 ] || faute "plus d'une ligne envoyée : $(tr '\n' '|' <"$FAUX_DIR/journal")"
+! grep -q '^DEPOSER' "$FAUX_DIR/evenements" || faute "déposé malgré l'échec"
+
+cas "sans identifiant : enable demande un mot de passe, échec net"
+scenario <<'IOS'
+>>>
+@invite Switch>
+>>> enable
+@invite Password:
+IOS
+lancer $S RELAIS_CONNEXION=console:console1 RELAIS_ACCES_USER= RELAIS_ACCES_PASS= RELAIS_ACCES_ENABLE=
+echoue
+derniere_ligne "enable asks for a password"
+pas_envoye "show running-config"
+
+cas "sans identifiant en SSH : échec net"
+lancer $S RELAIS_ACCES_USER= RELAIS_ACCES_PASS= RELAIS_ACCES_ENABLE=
+echoue
+etape_ko 1
+derniere_ligne "SSH needs one"
+! grep -q '^CONNECT' "$FAUX_DIR/evenements" || faute "connexion tentée"
 
 cas "connexion impossible"
 lancer $S FAUX_CONNECT_KO=1

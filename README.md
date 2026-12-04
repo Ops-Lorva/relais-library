@@ -36,11 +36,13 @@ The repository ships no system image (for licensing reasons): bring your own. No
 |---|---|---|
 | `cisco/scripts/ios` | `push-config` | Push a configuration file from the box (TFTP or HTTP) to startup-config (replaced) or running-config (merged) |
 | `cisco/scripts/ios` | `push-ios` | Push an IOS image: free space, copy, `verify /md5`, `boot system` (old image kept as fallback), save, reload on request |
+| `cisco/scripts/ios` | `ios-upgrade` | Assisted IOS upgrade started by the client from a prepared operation: every guard checked again, config saved to the hub first, version checked on return, alert if the device does not come back |
 | `cisco/scripts/ios` | `replace-config` | Replace the whole running-config (`configure replace` with an automatic rollback timer) |
 | `cisco/scripts/ios` | `backup-config` | Back up running-config and startup-config to the box |
-| `cisco/scripts/ios` | `get-config` | Read running-config, startup-config and `show version`, sent to the hub as files |
+| `cisco/scripts/ios` | `get-config` | Read running-config, startup-config and `show version`, sent to the hub as files; the configurations go to the device history (role `sauvegarde-config`) |
 | `cisco/scripts/ios` | `diagnostic` | Read-only health report |
-| `cisco/scripts/ios` | `inventory` | Readable inventory: software, serial numbers and modules, CDP/LLDP neighbours, interfaces, as a Markdown report sent to the hub |
+| `cisco/scripts/ios` | `inventory` | Readable inventory: software, serial numbers and modules, CDP/LLDP neighbours, interfaces, as a Markdown report sent to the hub; describes the device to the hub (role `inventaire`) |
+| `cisco/scripts/ios` | `storage-inventory` | Free space and files of the flash, in service or inactive, for the hub; deletes the inactive files it names (role `inventaire-stockage`) |
 | `cisco/scripts/ios` | `base-config` | Hostname, domain, local user, enable secret, banner, NTP, SSH v2, VTY |
 | `cisco/scripts/ios` | `vlan-trunk` | Create a VLAN and add it to 802.1Q trunks |
 | `cisco/scripts/ios` | `access-ports` | Access ports: data and voice VLAN, PortFast, BPDU Guard |
@@ -56,6 +58,7 @@ The repository ships no system image (for licensing reasons): bring your own. No
 | `cisco/scripts/ios` | `password-recovery` | Password recovery through ROMMON (console) |
 | `cisco/scripts/ios` | `factory-reset` | Factory reset (console) |
 | `cisco/scripts/iosxe` | `push-ios-install` | Upgrade a whole stack in INSTALL mode, version checked on each member |
+| `cisco/scripts/iosxe` | `ios-upgrade-install` | Assisted upgrade of a single switch in INSTALL mode, started by the client from a prepared operation |
 | `cisco/scripts/iosxe` | `bundle-to-install` | Convert a Catalyst 9000 from BUNDLE to INSTALL mode |
 | `cisco/scripts/iosxe` | `stack-status` | Stack members and cables, priority, renumbering |
 | `cisco/scripts/iosxe` | `install-cleanup` | `install remove inactive` |

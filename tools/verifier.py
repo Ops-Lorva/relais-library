@@ -12,6 +12,10 @@ En attendant `relais-hub check-library <dossier>`, vérifie :
   RELAIS_PARAM_<ID> lu est déclaré ;
 - `depose: true` (booléen) si et seulement si l'exécutable appelle
   relais_deposer ;
+- `roles` et `familles` (jalon 6) : listes fermées, familles exigées par un
+  rôle ; inventaire-stockage déclare le paramètre supprimer ;
+  sauvegarde-config dépose avec relais_deposer --type ; l'identifiant d'un
+  script à rôle n'est pas obligatoire (les relectures du hub partent sans) ;
 - chaque étape déclarée est annoncée (`@etape N` ou `ok N`) ;
 - `source: script` → l'exécutable répond à --lister ;
 - chaque script a son test tests/<slug>.sh ;
@@ -36,7 +40,11 @@ SOURCES = {"interfaces", "vlans", "script"}
 CHAMPS_MANIFESTE = {"nom", "description", "version", "public", "besoin", "parametres",
                     "etapes", "duree_max", "executable", "depose",
                     # facultatifs, lus par le hub depuis le jalon 5
-                    "compatibilite", "notes"}
+                    "compatibilite", "notes",
+                    # jalon 6 : usages automatiques (docs/scripts.md de Relais)
+                    "roles", "familles"}
+ROLES = {"inventaire", "inventaire-stockage", "sauvegarde-config"}
+FAMILLES = {"cisco-ios", "cisco-iosxe"}
 CHAMPS_PARAMETRE = {"id", "type", "libelle", "aide", "source", "filtre", "dossier",
                     "visible_si", "motif", "requis", "multiple", "defaut", "min", "max",
                     "options"}
@@ -89,6 +97,11 @@ def verifier_manifeste(racine, dossier, fautes):
     if duree is not None and not DUREE.match(str(duree)):
         fautes.append(f"duree_max : {duree!r} n'est pas une durée")
 
+    roles = verifier_liste("roles", m.get("roles"), ROLES, fautes)
+    familles = verifier_liste("familles", m.get("familles"), FAMILLES, fautes)
+    if roles and not familles:
+        fautes.append("familles : absentes, exigées par roles")
+
     exe = m.get("executable") or ""
     code = ""
     if not exe:
@@ -138,8 +151,15 @@ def verifier_manifeste(racine, dossier, fautes):
         if pid:
             declares[pid] = p
 
+    if "inventaire-stockage" in roles and declares.get("supprimer", {}).get("type") != "texte":
+        fautes.append("roles : inventaire-stockage déclare le paramètre supprimer (texte)")
+    for pid, p in declares.items():
+        if roles and p.get("type") == "identifiant" and p.get("requis"):
+            fautes.append(f"paramètre {pid} : requis, mais les relectures du hub partent sans identifiant (roles)")
     if not code:
         return
+    if "sauvegarde-config" in roles and not re.search(r"^[^#\n]*\brelais_deposer --type (running|startup)\b", code, re.M):
+        fautes.append("roles : sauvegarde-config dépose avec relais_deposer --type running|startup")
     # depose: true ⇔ le script dépose (relais_deposer) : le formulaire
     # propose alors « Ranger le résultat dans ».
     appelle = re.search(r"^[^#\n]*\brelais_deposer\b", code, re.M) is not None
@@ -179,6 +199,23 @@ def verifier_manifeste(racine, dossier, fautes):
     slug = os.path.basename(dossier)
     if not os.path.isfile(os.path.join(racine, "tests", slug + ".sh")):
         fautes.append(f"aucun test tests/{slug}.sh")
+
+
+def verifier_liste(nom, valeur, connus, fautes):
+    """Liste fermée (roles, familles) : rend ses valeurs."""
+    if valeur is None:
+        return []
+    if not isinstance(valeur, list):
+        fautes.append(f"{nom} : liste attendue")
+        return []
+    vus = set()
+    for v in valeur:
+        if v not in connus:
+            fautes.append(f"{nom} : {v!r} inconnu")
+        elif v in vus:
+            fautes.append(f"{nom} : {v!r} en double")
+        vus.add(v)
+    return list(valeur)
 
 
 def verifier_secrets(declares, code, exe, fautes):

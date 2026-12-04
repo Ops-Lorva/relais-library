@@ -1,0 +1,71 @@
+nom: Assisted IOS-XE upgrade (INSTALL mode)
+description: Upgrade prepared by a technician and started by the client, on a single IOS-XE switch in INSTALL mode — checks the switch against the image, saves the configuration to the hub, copies and checks the image, installs it (install add file … activate commit) and checks the version on return.
+version: 1.0.0
+public: client
+besoin: [equipement]
+parametres:
+  - id: acces
+    type: identifiant
+    libelle: Device credential
+    aide: Empty = console or telnet line that asks for no login. Over SSH a credential is needed.
+  - id: image
+    type: fichier
+    libelle: IOS-XE image (.bin)
+    requis: true
+  - id: liberer_flash
+    type: case
+    libelle: Delete inactive images if the flash is too full
+    aide: Only old .bin images that do not run; packages are left to install-cleanup.
+    defaut: false
+  - id: protocole
+    type: choix
+    options: [http, tftp]
+    defaut: http
+    libelle: Copy protocol
+  - id: delai_retour
+    type: nombre
+    libelle: Minutes to wait for the switch after the installation
+    min: 5
+    max: 120
+    defaut: 30
+  - id: modeles
+    type: texte
+    libelle: Models the image is made for
+    aide: Comma-separated (C9300-48P,C9300-24P); empty = the software of the image name is checked alone.
+    motif: '^([A-Za-z0-9/._-]+(, ?[A-Za-z0-9/._-]+)*)?$'
+  - id: rommon_min
+    type: texte
+    libelle: Minimum ROMMON version
+    aide: Empty = from rommon-min.txt of the script, if the image is listed there.
+    motif: '^([0-9][0-9A-Za-z.()]*)?$'
+  - id: ip_boitier
+    type: ip
+    libelle: Box address as seen from the device
+    aide: Empty = found automatically (SSH address, or first active interface on the console).
+etapes:
+  - Parameters checked
+  - Switch checked against the image
+  - Configuration saved to the hub
+  - Flash space checked
+  - Image copied and checked
+  - Image installed
+  - Switch back after the reload
+  - Version checked
+duree_max: 3h
+executable: run.sh
+depose: true
+compatibilite: [Catalyst 9200, 9300, 9400, 9500 on IOS-XE 16.9 and later, INSTALL mode, single switch]
+notes: >-
+  Meant for an operation prepared on the hub (public client); the hub checks
+  the model and the space when preparing, and this script checks everything
+  again, refusing at the first doubt. Refused: BUNDLE mode (ios-upgrade in
+  cisco/scripts/ios), stacks (a technician uses push-ios-install), dual
+  supervisors, an image whose name does not start like the running software
+  (cat9k_iosxe, cat9k_lite_iosxe), a model outside « modeles » when given, a
+  ROMMON older than « rommon_min » or than the line of rommon-min.txt
+  matching the image (the ROMMON is never upgraded). Order: the
+  running-config is sent to the hub as a typed deposit (running) before any
+  change; old .bin images are deleted only with liberer_flash; verify /md5
+  must give the hash of the library before install. Twice the image size
+  must be free. A switch not back within delai_retour raises an @alerte line
+  (event equipement.non_revenu on the hub). Run install-cleanup afterwards.

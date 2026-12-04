@@ -1,0 +1,7 @@
+# Minimum ROMMON (boot loader) version per image, read by run.sh.
+# One line per rule: <ERE matched against the image name> <minimum version>
+# The last matching line wins. Take the values from the release notes of the
+# image (Cisco « ROMMON and bootloader requirements »); a line without a
+# verified source must not be added: a wrong minimum refuses good upgrades,
+# a missing one lets the technician's rommon_min parameter decide.
+# Format only (illustrative values, not a real requirement): ^cat9k_iosxe\.17\.[0-9]+\..*\.bin$ 17.6.1r

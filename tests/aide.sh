@@ -144,6 +144,79 @@ code_attendu 2
 essai 'printf x >r.md; relais_deposer r.md a b'
 code_attendu 2
 
+cas "déposer typé : running, startup, autre"
+essai 'printf "hostname sw\n" >r.cfg && relais_deposer --type running r.cfg sw-running.cfg && relais_deposer --type startup r.cfg && relais_deposer --type autre r.cfg x.txt'
+reussi
+depose "sw-running.cfg"
+depose_type running "sw-running.cfg"
+depose_type startup "r.cfg"
+depose_type autre "x.txt"
+
+cas "déposer typé : type inconnu ou absent, usage"
+essai 'printf x >r.cfg; relais_deposer --type config r.cfg'
+code_attendu 2
+essai 'printf x >r.cfg; relais_deposer --type'
+code_attendu 2
+essai 'printf x >r.cfg; relais_deposer --type running'
+code_attendu 2
+essai 'printf x >r.cfg; relais_deposer --type running r.cfg a b'
+code_attendu 2
+! grep -q '^DEPOSER' "$FAUX_DIR/evenements" || faute "déposé malgré l'usage"
+
+cas "déposer sans type : pas de configuration"
+essai 'printf x >r.md && relais_deposer r.md'
+reussi
+! grep -q '^TYPE' "$FAUX_DIR/evenements" || faute "type noté sans --type"
+
+if [ "$MODE_AIDE" = factice ]; then
+	cas "faux : dépôt refusé (FAUX_DEPOSER_KO)"
+	essai 'printf x >r.cfg; relais_deposer --type running r.cfg' FAUX_DEPOSER_KO=1
+	code_attendu 1
+	! grep -q '^DEPOSER' "$FAUX_DIR/evenements" || faute "déposé malgré le refus"
+
+	cas "faux : connexion perdue après N ouvertures (FAUX_CONNECT_KO_APRES)"
+	essai 'relais_connect acces && relais_fin && relais_connect acces' FAUX_CONNECT_KO_APRES=1
+	code_attendu 1
+	derniere_ligne "connexion à l'équipement impossible"
+fi
+
+cas "lignes structurées : bien formées, lues comme l'agent"
+cat >"$FAUX_DIR/sortie" <<'L'
+texte ordinaire
+@equipement serie=FOC1234X567 nom=sw-accueil modele=WS-C2960X-24PS-L version=15.2(7)E9 mode=bundle
+@interface nom=Gi1/0/1 etat=up mode=acces vlan=10 poe=oui description="Bureau 12, prise \"B\""
+@stockage fs=flash: total=122185728 libre=61437952
+@fichier fs=flash: nom=c2960x-universalk9-mz.152-7.E9.bin taille=26476544 etat=en_service
+@alerte niveau=critique message="équipement non revenu après 20 min"
+@vlan id=10 nom=
+@etape 1 ok
+@ 10:00
+L
+lignes_valides
+ligne equipement serie=FOC1234X567 mode=bundle 'version=15.2(7)E9'
+ligne interface nom=Gi1/0/1 'description=Bureau 12, prise "B"'
+ligne stockage fs=flash: libre=61437952
+ligne fichier etat=en_service taille=26476544
+ligne alerte niveau=critique
+ligne vlan id=10 nom=
+[ "$(lignes_de equipement | wc -l)" -eq 1 ] || faute "une ligne equipement attendue"
+[ "$(lignes_de etape | wc -l)" -eq 0 ] || faute "@etape lue comme une ligne structurée"
+
+cas "lignes structurées : mal formées, comptées"
+for l in '@equipement serie="FOC' '@equipement serie=a serie=b' '@equipement mode=autre' \
+	'@fichier taille=12k' '@fichier etat=supprime' '@vlan id=4095' '@vlan id=0' '@stockage libre=-1' \
+	'@interface description="a\nb"' '@interface Nom=x' '@interface nom' '@interface nom=a"b'; do
+	printf '%s\n' "$l" >"$FAUX_DIR/sortie"
+	[ "$(lignes_ko)" -eq 1 ] || faute "acceptée : $l"
+done
+printf '@interface description=%s\n' "$(printf '%01025d' 0)" >"$FAUX_DIR/sortie"
+[ "$(lignes_ko)" -eq 1 ] || faute "valeur de plus de 1 Kio acceptée"
+printf '@interface' >"$FAUX_DIR/sortie"
+i=0
+while [ "$i" -lt 33 ]; do printf ' k%d=v' "$i" >>"$FAUX_DIR/sortie"; i=$((i + 1)); done
+echo >>"$FAUX_DIR/sortie"
+[ "$(lignes_ko)" -eq 1 ] || faute "33 champs acceptés"
+
 cas "fin : la session est fermée"
 essai 'relais_connect acces && relais_fin && relais_envoyer "show clock"'
 code_attendu 1

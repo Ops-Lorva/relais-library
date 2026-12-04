@@ -1,6 +1,9 @@
 #!/bin/sh
 # Get the configuration (Cisco IOS / IOS-XE): running-config, startup-config
-# and show version, sent to the hub as files (relais_deposer). Read-only.
+# and show version, sent to the hub as files (relais_deposer; the two
+# configurations as typed deposits, kept in the history of the device).
+# Read-only. Role sauvegarde-config: also launched by the hub, without a
+# credential on a console that asks for no login.
 set -eu
 LC_ALL=C
 export LC_ALL
@@ -36,8 +39,90 @@ capture() {
 	fi
 }
 
+# last_line TEXT : last non-empty line of TEXT.
+last_line() { printf '%s\n' "$1" | awk 'NF {l = $0} END {print l}'; }
+
+# connect_device : opens the session and reaches the privileged prompt.
+# With the credential « acces »: relais_connect acces. Without it (automatic
+# reads from the hub carry no credential): console or telnet only, on a line
+# that asks for no login; a login or enable password prompt fails at once,
+# with no retry.
+connect_device() {
+	if [ -n "${RELAIS_ACCES_USER:-}${RELAIS_ACCES_PASS:-}" ]; then
+		relais_connect acces || fail "cannot connect to the device ($RELAIS_CONNEXION)"
+		return
+	fi
+	case $RELAIS_CONNEXION in
+	ssh:*) fail "no credential: SSH needs one (choose a credential, or read the device on its console)" ;;
+	esac
+	relais_connect || fail "cannot connect to the device ($RELAIS_CONNEXION)"
+	relais_envoyer ""
+	_p=$(relais_attendre_invite '([Uu]sername|[Pp]assword|[Ll]ogin): *$|[>#] *$' 30) ||
+		fail "no prompt from the device on $RELAIS_CONNEXION"
+	case $(last_line "$_p") in
+	*[Uu]sername:* | *[Pp]assword:* | *[Ll]ogin:*)
+		fail "the device asks for a login on $RELAIS_CONNEXION: run again with a credential (automatic reads carry none)"
+		;;
+	*'(config'*'#'*) cmd "end" >/dev/null ;;
+	*'>'*)
+		relais_envoyer "enable"
+		_p=$(relais_attendre_invite '[Pp]assword: *$|[>#] *$' 30) || fail "no answer from the device to « enable »"
+		case $(last_line "$_p") in
+		*'#'*) ;;
+		*[Pp]assword:*) fail "enable asks for a password on $RELAIS_CONNEXION: run again with a credential (automatic reads carry none)" ;;
+		*) fail "enable refused by the device" ;;
+		esac
+		;;
+	esac
+}
+
+# device_line FILE : the @equipement line (structured line read by the hub)
+# from the show version in FILE: serial number, host name, model, version,
+# platform (prefix of the running image: c2960x, cat9k_iosxe), ROMMON,
+# address (SSH or telnet) and mode (install: packages.conf).
+device_line() {
+	case $RELAIS_CONNEXION in
+	ssh:* | telnet:*) _a=${RELAIS_CONNEXION#*:} ;;
+	*) _a= ;;
+	esac
+	awk -v adresse="$_a" '
+		function q(v) { gsub(/\\/, "\\\\", v); gsub(/"/, "\\\"", v); return "\"" v "\"" }
+		function champ(k, v) { if (v != "") l = l " " k "=" q(v) }
+		/ uptime is / && nom == "" { nom = $1 }
+		/^Cisco IOS XE Software, Version / && version == "" { version = $NF }
+		/^Cisco IOS Software/ {
+			if (version == "" && match($0, /Version [^ ,]+/)) version = substr($0, RSTART + 8, RLENGTH - 8)
+			if (match($0, /\([A-Z0-9_]+\), Version/)) logiciel = tolower(substr($0, RSTART + 1, RLENGTH - 11))
+		}
+		/^Model [Nn]umber *:/ { m = $0; sub(/^[^:]*: */, "", m); modele = m }
+		/^[Cc]isco [^ ]+ .*([Pp]rocessor|bytes of memory)/ && proc == "" { proc = $2 }
+		/^System [Ss]erial [Nn]umber *:/ { s = $0; sub(/^[^:]*: */, "", s); serie = s }
+		/^Processor board ID / && carte == "" { carte = $4 }
+		/^System image file is "/ { i = $0; sub(/^[^"]*"/, "", i); sub(/".*/, "", i); image = i }
+		/^Installation mode is INSTALL/ || /[ \t]INSTALL[ \t]*$/ { install = 1 }
+		/^BOOTLDR:/ && match($0, /Version [^ ,]+/) { rommon = substr($0, RSTART + 8, RLENGTH - 8) }
+		/^ROM: / && rom == "" && match($0, /[0-9]+\.[0-9]+[0-9A-Za-z.()]*/) { rom = substr($0, RSTART, RLENGTH) }
+		END {
+			if (image ~ /packages\.conf$/) install = 1
+			base = image; sub(/.*[:\/]/, "", base); sub(/[-.].*/, "", base)
+			plateforme = install ? logiciel : tolower(base)
+			mode = image == "" && !install ? "" : (install ? "install" : "bundle")
+			l = "@equipement"
+			champ("serie", serie != "" ? serie : carte)
+			champ("nom", nom)
+			champ("modele", modele != "" ? modele : proc)
+			champ("version", version)
+			champ("plateforme", plateforme)
+			champ("rommon", rommon != "" ? rommon : rom)
+			champ("adresse", adresse)
+			champ("mode", mode)
+			print l
+		}
+	' "$1"
+}
+
 # 1. Device
-relais_connect acces || fail "cannot connect to the device ($RELAIS_CONNEXION)"
+connect_device
 cmd "terminal length 0" >/dev/null
 ok 1
 
@@ -64,11 +149,16 @@ fi
 # 4. show version
 capture "show version" "$hote-$date-version.txt"
 version=$(grep -m1 'Version' "$hote-$date-version.txt" | sed -n 's/.*Version \([^ ,]*\).*/\1/p')
+device_line "$hote-$date-version.txt"
 ok 4 "${version:-version not found}"
 
 # 5. To the hub
-for f in "$hote-$date-running.cfg" $startup "$hote-$date-version.txt"; do
-	relais_deposer "$f" || fail "cannot send $f to the hub"
-	echo "Sent: $f"
-done
+relais_deposer --type running "$hote-$date-running.cfg" || fail "cannot send $hote-$date-running.cfg to the hub"
+echo "Sent: $hote-$date-running.cfg"
+if [ -n "$startup" ]; then
+	relais_deposer --type startup "$startup" || fail "cannot send $startup to the hub"
+	echo "Sent: $startup"
+fi
+relais_deposer "$hote-$date-version.txt" || fail "cannot send $hote-$date-version.txt to the hub"
+echo "Sent: $hote-$date-version.txt"
 ok 5 "$hote-$date-*"

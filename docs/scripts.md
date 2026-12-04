@@ -28,7 +28,7 @@ These stay as they are, because they belong to the Relais format or to the hub/a
 
 ## Manifest (`relais.yaml`)
 
-Top-level keys: `nom`, `description`, `version`, `public` (`client` or `technicien`), `besoin` (list among `equipement`, `console`, `reseau`, `aucun`), `parametres`, `etapes`, `duree_max` (Go duration, e.g. `15m`, 4 h at most), `executable` (defaults to `run.sh`), and `depose: true` for a script that sends files to the hub with `relais_deposer` (the launch form then offers « file the result in »; the checker requires it exactly when the script calls `relais_deposer`). The catalogue adds two optional keys, `compatibilite` and `notes`: say which platforms and software versions the commands were written for, and what the script will refuse or cannot do.
+Top-level keys: `nom`, `description`, `version`, `public` (`client` or `technicien`), `besoin` (list among `equipement`, `console`, `reseau`, `aucun`), `parametres`, `etapes`, `duree_max` (Go duration, e.g. `15m`, 4 h at most), `executable` (defaults to `run.sh`), and `depose: true` for a script that sends files to the hub with `relais_deposer` (the launch form then offers « file the result in »; the checker requires it exactly when the script calls `relais_deposer`), and `roles` with `familles` for a script the hub launches by itself (below). The catalogue adds two optional keys, `compatibilite` and `notes`: say which platforms and software versions the commands were written for, and what the script will refuse or cannot do.
 
 Parameter identifiers: lower case, digits and `_`, a letter first, 32 characters at most (`_connexion`, `_destination` are reserved to Relais). Parameter keys: `id`, `type`, `libelle`, `aide`, `source`, `filtre`, `dossier`, `visible_si`, `motif`, `requis`, `multiple`, `defaut`, `min`, `max`, `options`. Types: `texte`, `nombre`, `choix`, `case`, `ip`, `reseau`, `vlan`, `interface`, `mot_de_passe`, `identifiant`, `fichier`, `port_console`.
 
@@ -56,9 +56,19 @@ Scripts with `besoin: [reseau]` or `[aucun]` (such as `network/scripts/discovery
 
 Copy the small helpers (`ok`, `fail`, `is_true`, `safe_text`, `safe_number`) from an existing script rather than inventing new ones, so every script reads the same.
 
+## Structured lines, typed deposits and roles
+
+A device script describes the device to the hub with structured lines on its standard output (`@equipement`, `@interface`, `@vlan`, `@voisin`, `@stockage`, `@fichier`, `@alerte`; grammar in the Relais `docs/scripts.md`): Relais removes them from the readable output. Quote every free value (`nom="…"`, with `\"` and `\\` escaped), as the `device_line` helper does; `mode` is `install` or `bundle`, a file `etat` is `en_service`, `inactif` or `autre`, sizes are bytes. `@alerte` is only for a device that does not come back (the hub turns any `@alerte` into `equipement.non_revenu`).
+
+`relais_deposer --type running|startup|autre FILE [NAME]` files a configuration in the history of the device of the run.
+
+`roles` (closed list: `inventaire`, `inventaire-stockage`, `sauvegarde-config`) and `familles` (`cisco-ios`, `cisco-iosxe`, required with a role) mark the scripts the hub launches by itself: `inventory`, `storage-inventory` and `get-config`. The hub launches them without parameters and without a credential from the vault: the credential parameter is never `requis`, and the script then works on a console or telnet line that asks for no login, failing at once, with a clear message and without retrying, on a login or enable password prompt (`connect_device` helper). `inventaire-stockage` takes `supprimer` (paths `fs:name` separated by one space) and deletes nothing unless every one of them is inactive; `sauvegarde-config` deposits with `--type`. The checker enforces these rules, the hub (`relais-hub check-library`) the closed lists.
+
+Copy `connect_device`, `device_line` and `last_line` from `get-config` like the other helpers.
+
 ## Tests
 
-Each script has `tests/<slug>.sh`. Device scripts run against `tests/aide-factice.sh`, a fake helper library with the same functions, arguments and return codes as the real one, that replays canned device output (echo of the command included) and records what was sent and what was deposited; box scripts put fake tools (`ip`, `nmap`…) first in `PATH`. Cover at least: the normal run, every refusal of a bad parameter, and the confirmation guard. `tests/aide.sh` checks the fake against the Relais contract.
+Each script has `tests/<slug>.sh`. Device scripts run against `tests/aide-factice.sh`, a fake helper library with the same functions, arguments and return codes as the real one, that replays canned device output (echo of the command included) and records what was sent and what was deposited (`depose_type TYPE NAME` checks a typed deposit); box scripts put fake tools (`ip`, `nmap`…) first in `PATH`. `lignes_valides`, `ligne TYPE key=value…` and `pas_de_ligne TYPE` (`tests/outils.sh`) read the structured lines of the output as the agent does; `FAUX_DEPOSER_KO` and `FAUX_CONNECT_KO_APRES=N` make a deposit fail, or the connections after the N-th (a device that does not come back). Cover at least: the normal run, every refusal of a bad parameter, and the confirmation guard. `tests/aide.sh` checks the fake against the Relais contract.
 
 ```sh
 sh tests/lancer.sh               # checker + every test

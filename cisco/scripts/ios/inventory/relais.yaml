@@ -1,27 +1,38 @@
 nom: Inventory
 description: Readable inventory of a device — software, model, serial numbers and modules, CDP and LLDP neighbours, interface states — as a Markdown report sent to the hub.
-version: 1.0.0
+version: 1.1.0
 public: technicien
 besoin: [equipement]
 parametres:
   - id: acces
     type: identifiant
     libelle: Device credential
-    requis: true
+    aide: Empty = console or telnet line that asks for no login (as the automatic reads of the hub).
+  - id: rapport
+    type: case
+    libelle: File the Markdown report on the hub
+    defaut: true
 etapes:
   - Device reached
   - System
   - Hardware
   - Neighbours
   - Interfaces
-  - Report sent to the hub
+  - Report
 duree_max: 5m
 executable: run.sh
 depose: true
+roles: [inventaire]
+familles: [cisco-ios, cisco-iosxe]
 compatibilite: [IOS 12.2 and later, IOS-XE]
 notes: >-
   No change. Reads show version, show inventory, show cdp neighbors detail,
   show lldp neighbors detail and show interfaces status (show ip interface
   brief on a router). Commands missing on the platform, or LLDP and CDP
   turned off, are written in the report. Unlike diagnostic, which shows the
-  raw outputs, this script summarises them in tables.
+  raw outputs, this script summarises them in tables. Also reads show vlan
+  brief and show power inline, and describes the device to the hub with
+  structured lines (@equipement, @interface, @vlan, @voisin). Role
+  inventaire: the hub launches it by itself without parameters, so without
+  a report, and without a credential: only a console or telnet line that
+  asks for no login; a login or enable password prompt fails at once.

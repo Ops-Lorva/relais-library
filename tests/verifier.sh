@@ -243,4 +243,70 @@ verifier
 echoue
 sortie_contient "motif absent"
 
+cas "rôles et familles : acceptés"
+catalogue
+printf 'roles: [inventaire]\nfamilles: [cisco-ios, cisco-iosxe]\n' >>"$C/cisco/scripts/ios/exemple/relais.yaml"
+verifier
+reussi
+
+cas "rôle inconnu"
+catalogue
+printf 'roles: [inventory]\nfamilles: [cisco-ios]\n' >>"$C/cisco/scripts/ios/exemple/relais.yaml"
+verifier
+echoue
+sortie_contient "roles"
+
+cas "famille inconnue, ou en double"
+catalogue
+printf 'roles: [inventaire]\nfamilles: [cisco-nxos]\n' >>"$C/cisco/scripts/ios/exemple/relais.yaml"
+verifier
+echoue
+sortie_contient "cisco-nxos"
+catalogue
+printf 'roles: [inventaire]\nfamilles: [cisco-ios, cisco-ios]\n' >>"$C/cisco/scripts/ios/exemple/relais.yaml"
+verifier
+echoue
+sortie_contient "double"
+
+cas "rôle sans familles"
+catalogue
+printf 'roles: [inventaire]\n' >>"$C/cisco/scripts/ios/exemple/relais.yaml"
+verifier
+echoue
+sortie_contient "familles"
+
+cas "inventaire-stockage sans paramètre supprimer"
+catalogue
+printf 'roles: [inventaire-stockage]\nfamilles: [cisco-ios]\n' >>"$C/cisco/scripts/ios/exemple/relais.yaml"
+verifier
+echoue
+sortie_contient "supprimer"
+
+cas "inventaire-stockage avec supprimer : accepté"
+catalogue
+sed -i 's/^etapes:$/  - id: supprimer\n    type: texte\n    libelle: Fichiers\n    motif: "^[a-z:. ]*$"\netapes:/' "$C/cisco/scripts/ios/exemple/relais.yaml"
+printf 'roles: [inventaire-stockage]\nfamilles: [cisco-ios]\n' >>"$C/cisco/scripts/ios/exemple/relais.yaml"
+echo 's=$(safe_text supprimer "${RELAIS_PARAM_SUPPRIMER:-}" 99 phrase)' >>"$C/cisco/scripts/ios/exemple/run.sh"
+verifier
+reussi
+
+cas "sauvegarde-config sans dépôt typé"
+catalogue
+printf 'depose: true\nroles: [sauvegarde-config]\nfamilles: [cisco-ios]\n' >>"$C/cisco/scripts/ios/exemple/relais.yaml"
+echo 'relais_deposer running.cfg' >>"$C/cisco/scripts/ios/exemple/run.sh"
+verifier
+echoue
+sortie_contient "--type"
+echo 'relais_deposer --type running running.cfg' >>"$C/cisco/scripts/ios/exemple/run.sh"
+verifier
+reussi
+
+cas "rôle : identifiant obligatoire refusé (relectures sans identifiant)"
+catalogue
+sed -i 's/^    libelle: Identifiant$/    libelle: Identifiant\n    requis: true/' "$C/cisco/scripts/ios/exemple/relais.yaml"
+printf 'roles: [inventaire]\nfamilles: [cisco-ios]\n' >>"$C/cisco/scripts/ios/exemple/relais.yaml"
+verifier
+echoue
+sortie_contient "acces"
+
 termine

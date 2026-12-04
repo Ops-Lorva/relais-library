@@ -7,6 +7,7 @@
 # dans $FAUX_DIR/scenario :
 #
 #   >>> show version            expression régulière (ERE) de la commande
+#                               (« >>> » seul : ligne vide, retour chariot)
 #   Cisco IOS Software, …       sortie renvoyée
 #   @@                          coupure : la suite ne vient qu'après la
 #   …                           réponse du script (questions d'IOS)
@@ -17,10 +18,18 @@
 # rend que l'invite. Comme un équipement, la sortie commence par l'écho de
 # la commande (masqué pour un secret). Les lignes envoyées sont notées dans
 # $FAUX_DIR/journal, les autres appels dans $FAUX_DIR/evenements, les
-# fichiers déposés dans $FAUX_DIR/depots/.
+# fichiers déposés dans $FAUX_DIR/depots/ (« DEPOSER nom », et pour un dépôt
+# typé, « TYPE running|startup|autre nom »).
 #
-# Variables du faux : FAUX_CONNECT_KO (connexion impossible), FAUX_LOGIN_KO
-# (identifiant refusé), FAUX_INVITE (Switch# par défaut), FAUX_IP_BOITIER.
+# Variables du faux : FAUX_CONNECT_KO (connexion impossible),
+# FAUX_CONNECT_KO_APRES=N (les N premières connexions réussissent, les
+# suivantes échouent : équipement qui ne revient pas après un reload),
+# FAUX_LOGIN_KO (identifiant refusé), FAUX_DEPOSER_KO (dépôt refusé),
+# FAUX_INVITE (Switch# par défaut), FAUX_IP_BOITIER.
+#
+# _faux_lignes FICHIER lit les lignes structurées (@equipement, @interface…)
+# d'une sortie comme l'agent (docs/scripts.md de Relais, « Lignes
+# structurées ») : tests/outils.sh s'en sert pour les vérifier.
 #
 # Avec RELAIS_AIDE=reelle (tests/outils.sh), ces fonctions servent de faux
 # agent derrière la vraie relais.sh (tests/faux-agent/relais-agent).
@@ -85,7 +94,9 @@ relais_connect() {
 		_faux_echec "SSH : identifiant requis (relais_connect ID)"
 		return
 	fi
-	if [ -n "${FAUX_CONNECT_KO:-}" ]; then
+	if [ -n "${FAUX_CONNECT_KO:-}" ] ||
+		{ [ -n "${FAUX_CONNECT_KO_APRES:-}" ] &&
+			[ "$(grep -c '^CONNECT' "$FAUX_DIR/evenements")" -gt "$FAUX_CONNECT_KO_APRES" ]; }; then
 		_faux_echec "connexion à l'équipement impossible"
 		return
 	fi
@@ -139,7 +150,7 @@ _faux_envoyer() {
 	[ -s "$FAUX_DIR/segments" ] && return 0
 	awk -v ligne="$1" -v echo="$2" -v invite="${FAUX_INVITE:-Switch#}" '
 		FNR == NR {
-			if ($0 ~ /^>>> /) { n++; re[n] = substr($0, 5); corps[n] = ""; inv[n] = invite; next }
+			if ($0 ~ /^>>>( |$)/) { n++; re[n] = substr($0, 5); corps[n] = ""; inv[n] = invite; next }
 			if (n == 0) next
 			if ($0 ~ /^@invite/) { inv[n] = substr($0, 9); next }
 			corps[n] = corps[n] $0 "\n"
@@ -208,18 +219,29 @@ relais_envoyer_secret() {
 	_faux_envoyer "$1" ●●●●
 }
 
-# relais_deposer FICHIER [NOM] : copie FICHIER dans $FAUX_DIR/depots/NOM.
+# relais_deposer [--type running|startup|autre] FICHIER [NOM] : copie
+# FICHIER dans $FAUX_DIR/depots/NOM ; --type en fait une configuration.
 relais_deposer() {
-	[ $# -ge 1 ] && [ $# -le 2 ] || { _faux_usage "deposer FICHIER [NOM]"; return; }
+	_type=
+	if [ "${1:-}" = --type ]; then
+		case ${2:-} in
+		running | startup | autre) _type=$2 ;;
+		*) _faux_usage "deposer --type running|startup|autre FICHIER [NOM]"; return ;;
+		esac
+		shift 2
+	fi
+	[ $# -ge 1 ] && [ $# -le 2 ] || { _faux_usage "deposer [--type running|startup|autre] FICHIER [NOM]"; return; }
 	_nom=${2:-${1##*/}}
 	case $_nom in
 	"" | .* | */* | *\\*) _faux_usage "deposer : nom « $_nom » invalide (ni chemin, ni point initial)"; return ;;
 	esac
 	[ -f "$1" ] || { _faux_echec "deposer : $1 n'est pas un fichier"; return; }
 	_faux_jeton || return
+	[ -z "${FAUX_DEPOSER_KO:-}" ] || { _faux_echec "deposer : dépôt refusé"; return; }
 	mkdir -p "$FAUX_DIR/depots"
 	cp -- "$1" "$FAUX_DIR/depots/$_nom"
 	echo "DEPOSER $_nom" >>"$FAUX_DIR/evenements"
+	[ -z "$_type" ] || echo "TYPE $_type $_nom" >>"$FAUX_DIR/evenements"
 }
 
 # relais_fin : ferme la session.
@@ -228,4 +250,73 @@ relais_fin() {
 	_faux_jeton || return
 	echo "FIN" >>"$FAUX_DIR/evenements"
 	: >"$FAUX_DIR/session"
+}
+
+# _faux_lignes FICHIER : pour chaque ligne « @<type> » d'un type connu,
+# « ok<TAB>type<TAB>clé=valeur<TAB>… » (valeurs sans guillemets ni
+# échappements, clés inconnues écartées) ou « ko<TAB>ligne » si elle est mal
+# formée : guillemet non fermé, échappement autre que \" et \\, clé mal
+# écrite, sans valeur ou en double, plus de 32 champs, valeur de plus de
+# 1 Kio ou avec un caractère de contrôle, mode, etat ou nombre hors de leur
+# liste.
+_faux_lignes() {
+	awk '
+		BEGIN {
+			split("equipement interface vlan voisin stockage fichier alerte", t, " ")
+			for (i in t) connu[t[i]] = 1
+			cles["equipement"] = " serie nom modele version plateforme rommon adresse mode "
+			cles["interface"] = " nom etat mode vlan poe description "
+			cles["vlan"] = " id nom "
+			cles["voisin"] = " nom modele adresse port_local port_distant protocole "
+			cles["stockage"] = " fs total libre "
+			cles["fichier"] = " fs nom taille etat "
+			cles["alerte"] = " niveau message "
+		}
+		function entier(v, min, max) {
+			if (v == "") return 1
+			if (v !~ /^[0-9]+$/ || length(v) > 16) return 0
+			return v + 0 >= min && v + 0 <= max
+		}
+		/^@[a-z]+([ \t]|$)/ {
+			typ = substr($0, 2); sub(/[ \t].*/, "", typ)
+			if (!(typ in connu)) next
+			reste = substr($0, length(typ) + 2)
+			n = 0; split("", vu); split("", champ); sortie = "ok\t" typ; bon = 1
+			while (1) {
+				sub(/^[ \t]+/, "", reste)
+				if (reste == "") break
+				if (++n > 32) { bon = 0; break }
+				if (!match(reste, /^[a-z][a-z0-9_]*=/) || RLENGTH > 33) { bon = 0; break }
+				cle = substr(reste, 1, RLENGTH - 1); reste = substr(reste, RLENGTH + 1)
+				if (cle in vu) { bon = 0; break }
+				vu[cle] = 1; val = ""
+				if (substr(reste, 1, 1) == "\"") {
+					j = 2; ferme = 0
+					while (j <= length(reste)) {
+						c = substr(reste, j, 1)
+						if (c == "\"") { ferme = 1; break }
+						if (c == "\\") {
+							d = substr(reste, j + 1, 1)
+							if (d != "\"" && d != "\\") break
+							c = d; j++
+						}
+						val = val c; j++
+					}
+					if (!ferme) { bon = 0; break }
+					reste = substr(reste, j + 1)
+					if (reste != "" && reste !~ /^[ \t]/) { bon = 0; break }
+				} else {
+					val = reste; sub(/[ \t].*/, "", val); reste = substr(reste, length(val) + 1)
+					if (index(val, "\"")) { bon = 0; break }
+				}
+				if (length(val) > 1024 || val ~ /[\001-\037\177]/) { bon = 0; break }
+				if (index(cles[typ], " " cle " ")) { champ[cle] = val; sortie = sortie "\t" cle "=" val }
+			}
+			if (bon && typ == "vlan") bon = entier(champ["id"], 1, 4094)
+			if (bon && typ == "stockage") bon = entier(champ["total"], 0, 1125899906842624) && entier(champ["libre"], 0, 1125899906842624)
+			if (bon && typ == "fichier") bon = entier(champ["taille"], 0, 1125899906842624) && (champ["etat"] == "" || champ["etat"] ~ /^(en_service|inactif|autre)$/)
+			if (bon && typ == "equipement") bon = champ["mode"] == "" || champ["mode"] ~ /^(install|bundle)$/
+			if (bon) print sortie; else print "ko\t" $0
+		}
+	' "$1"
 }

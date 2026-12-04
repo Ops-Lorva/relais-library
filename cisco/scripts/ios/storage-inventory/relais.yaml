@@ -1,0 +1,37 @@
+nom: Storage inventory
+description: Reads the flash holding the running image — free space and files, each in service, inactive or other — for the hub, and deletes the inactive files it is asked to.
+version: 1.0.0
+public: technicien
+besoin: [equipement]
+parametres:
+  - id: acces
+    type: identifiant
+    libelle: Device credential
+    aide: Empty = console or telnet line that asks for no login (as the automatic reads of the hub).
+  - id: supprimer
+    type: texte
+    libelle: Inactive files to delete
+    aide: Paths separated by a space (flash:a.bin flash:b.bin). Only inactive files are deleted, and only if all of them are; empty = read only.
+    motif: '^([a-z0-9]+:[A-Za-z0-9_-][A-Za-z0-9._-]*( [a-z0-9]+:[A-Za-z0-9_-][A-Za-z0-9._-]*)*)?$'
+etapes:
+  - Device reached
+  - Running image and boot list read
+  - Files read
+  - Inactive files deleted
+duree_max: 10m
+executable: run.sh
+roles: [inventaire-stockage]
+familles: [cisco-ios, cisco-iosxe]
+compatibilite: [IOS 12.2 and later, IOS-XE in BUNDLE or INSTALL mode]
+notes: >-
+  Reads show version, boot system (running-config and show boot) and dir of
+  the file system holding the running image. In service: the running image,
+  the images named by boot system or the BOOT variable, packages.conf.
+  Inactive: any other .bin or .tar file. Other: configuration files,
+  vlan.dat, folders (an extracted image folder is left to flash-cleanup) and
+  INSTALL packages (.pkg, left to install-cleanup). supprimer comes from the
+  hub after an explicit agreement: every path is checked first (same file
+  system, inactive in the listing just read), and nothing is deleted if one
+  of them is not. The space and the files are announced once, after the
+  deletions. Without a credential, only a console or telnet line that asks
+  for no login; a login or enable password prompt fails at once.
