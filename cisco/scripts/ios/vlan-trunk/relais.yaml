@@ -1,6 +1,6 @@
 nom: VLAN and trunk
 description: Creates a VLAN (number and name) and adds it to the chosen 802.1Q trunks, with a native VLAN; or replaces the list of allowed VLANs.
-version: 1.0.0
+version: 1.0.1
 public: technicien
 besoin: [equipement]
 parametres:

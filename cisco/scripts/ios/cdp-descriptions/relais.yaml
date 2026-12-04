@@ -1,6 +1,6 @@
 nom: Descriptions from CDP and LLDP
 description: "Proposes for each port the description « neighbour:remote port » read from CDP (or LLDP), as a preview, then applies it on request."
-version: 1.0.0
+version: 1.0.1
 public: technicien
 besoin: [equipement]
 parametres:

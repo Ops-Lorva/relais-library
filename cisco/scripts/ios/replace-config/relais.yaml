@@ -1,6 +1,6 @@
 nom: Replace the configuration
 description: Replaces the whole running-config with a file from the library (configure replace), with an automatic rollback if the session is lost before confirmation.
-version: 1.0.0
+version: 1.0.1
 public: technicien
 besoin: [equipement]
 parametres:

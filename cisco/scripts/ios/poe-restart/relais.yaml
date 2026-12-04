@@ -1,6 +1,6 @@
 nom: PoE restart
 description: Turns PoE off then on again on ports (restart a Wi-Fi access point, a phone, a camera), restoring the original PoE mode.
-version: 1.0.0
+version: 1.0.1
 public: technicien
 besoin: [equipement]
 parametres:

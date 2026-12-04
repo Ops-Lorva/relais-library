@@ -47,15 +47,17 @@ safe_number() {
 }
 
 # cmd LINE [TIMEOUT] [DISPLAY] : sends a command, returns the output up to
-# the prompt. With DISPLAY (the line holds a secret, masked), the line goes
-# through relais_envoyer_secret and only DISPLAY appears in the messages.
+# the prompt, without the echo of the command (its first line). With DISPLAY
+# (the line holds a secret, masked), the line goes through
+# relais_envoyer_secret and only DISPLAY appears in the messages.
 cmd() {
 	if [ -n "${3:-}" ]; then
 		relais_envoyer_secret "$1"
 	else
 		relais_envoyer "$1"
 	fi
-	relais_attendre_invite '[>#] *$' "${2:-60}" || fail "no answer from the device to « ${3:-$1} »"
+	_r=$(relais_attendre_invite '[>#] *$' "${2:-60}") || fail "no answer from the device to « ${3:-$1} »"
+	printf '%s\n' "$_r" | sed 1d
 }
 
 # dialog LINE [YES_NO] [TIMEOUT] : sends a command and answers the IOS

@@ -15,9 +15,9 @@ Total Mac Addresses for this criterion: 1
 IOS
 }
 
-cas "deux sauts en suivant CDP"
-table Gi1/0/49
-scenario <<'IOS'
+# voisin_switch : Gi1/0/49 mène au commutateur sw-etage2 (198.51.100.3).
+voisin_switch() {
+	scenario <<'IOS'
 >>> show cdp neighbors Gi1/0/49 detail
 -------------------------
 Device ID: sw-etage2.example.net
@@ -26,6 +26,28 @@ Entry address(es):
 Platform: cisco WS-C2960X-24PS-L,  Capabilities: Switch IGMP 
 Interface: GigabitEthernet1/0/49,  Port ID (outgoing port): GigabitEthernet1/0/52
 IOS
+}
+
+# saut_ssh : session SSH de sw-etage1 vers sw-etage2, puis enable.
+saut_ssh() {
+	scenario <<'IOS'
+>>> ssh -l admin 198\.51\.100\.3
+Password: 
+@invite
+>>> secret-42
+@invite sw-etage2>
+>>> enable
+Password: 
+@invite
+>>> enable-42
+@invite sw-etage2#
+IOS
+}
+
+cas "deux sauts en suivant CDP, par SSH depuis le commutateur"
+table Gi1/0/49
+voisin_switch
+saut_ssh
 table Gi1/0/12
 scenario <<'IOS'
 >>> show cdp neighbors Gi1/0/12 detail
@@ -33,9 +55,46 @@ IOS
 lancer $S RELAIS_PARAM_MAC=00:00:5E:00:53:01
 reussi
 etapes_ok 3
-grep -q "CONNECT ssh:198.51.100.3" "$FAUX_DIR/evenements" || faute "pas de saut vers 198.51.100.3"
+# Une seule session : le saut part du premier commutateur, pas du boîtier.
+[ "$(grep -c '^CONNECT' "$FAUX_DIR/evenements")" -eq 1 ] || faute "plusieurs relais_connect"
+envoye "ssh -l admin 198.51.100.3"
+avant "ssh -l admin 198.51.100.3" "secret-42"
+avant "secret-42" "enable-42"
+sortie_sans "secret-42"
+sortie_sans "enable-42"
+[ "$(grep -c SECRET "$FAUX_DIR/evenements")" -ge 3 ] || faute "identifiant envoyé sans relais_envoyer_secret"
 derniere_ligne "Gi1/0/12"
 sortie_contient "198.51.100.3"
+
+cas "saut refusé par le voisin"
+table Gi1/0/49
+voisin_switch
+scenario <<'IOS'
+>>> ssh -l .*
+% Connection refused by remote host
+IOS
+lancer $S RELAIS_PARAM_MAC=00:00:5E:00:53:01
+echoue
+etape_ko 3
+derniere_ligne "carry on by hand on sw-etage2.example.net"
+
+cas "mot de passe refusé par le voisin"
+table Gi1/0/49
+voisin_switch
+scenario <<'IOS'
+>>> ssh -l .*
+Password: 
+@invite
+>>> secret-42
+% Authentication failed.
+Password: 
+@invite
+IOS
+lancer $S RELAIS_PARAM_MAC=00:00:5E:00:53:01
+echoue
+etape_ko 3
+sortie_sans "secret-42"
+derniere_ligne "carry on by hand"
 
 cas "agrégat : membre suivi"
 table Po1

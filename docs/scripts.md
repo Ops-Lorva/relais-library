@@ -28,9 +28,9 @@ These stay as they are, because they belong to the Relais format or to the hub/a
 
 ## Manifest (`relais.yaml`)
 
-Top-level keys: `nom`, `description`, `version`, `public` (`client` or `technicien`), `besoin` (list among `equipement`, `console`, `reseau`, `aucun`), `parametres`, `etapes`, `duree_max` (Go duration, e.g. `15m`), `executable` (defaults to `run.sh`). The catalogue adds two optional keys, `compatibilite` and `notes`: say which platforms and software versions the commands were written for, and what the script will refuse or cannot do.
+Top-level keys: `nom`, `description`, `version`, `public` (`client` or `technicien`), `besoin` (list among `equipement`, `console`, `reseau`, `aucun`), `parametres`, `etapes`, `duree_max` (Go duration, e.g. `15m`, 4 h at most), `executable` (defaults to `run.sh`), and `depose: true` for a script that sends files to the hub with `relais_deposer` (the launch form then offers « file the result in »; the checker requires it exactly when the script calls `relais_deposer`). The catalogue adds two optional keys, `compatibilite` and `notes`: say which platforms and software versions the commands were written for, and what the script will refuse or cannot do.
 
-Parameter keys: `id`, `type`, `libelle`, `aide`, `source`, `filtre`, `dossier`, `visible_si`, `motif`, `requis`, `multiple`, `defaut`, `min`, `max`, `options`. Types: `texte`, `nombre`, `choix`, `case`, `ip`, `reseau`, `vlan`, `interface`, `mot_de_passe`, `identifiant`, `fichier`, `port_console`.
+Parameter identifiers: lower case, digits and `_`, a letter first, 32 characters at most (`_connexion`, `_destination` are reserved to Relais). Parameter keys: `id`, `type`, `libelle`, `aide`, `source`, `filtre`, `dossier`, `visible_si`, `motif`, `requis`, `multiple`, `defaut`, `min`, `max`, `options`. Types: `texte`, `nombre`, `choix`, `case`, `ip`, `reseau`, `vlan`, `interface`, `mot_de_passe`, `identifiant`, `fichier`, `port_console`.
 
 `etapes` lists the step labels in order; step N of the list is announced by `@etape N`.
 
@@ -38,14 +38,17 @@ Parameter keys: `id`, `type`, `libelle`, `aide`, `source`, `filtre`, `dossier`, 
 
 - `RELAIS_PARAM_<ID>` for every parameter (ID in upper case). A `fichier` parameter also gives `RELAIS_PARAM_<ID>_MD5` and `RELAIS_PARAM_<ID>_TAILLE` (bytes); the box serves the file over TFTP (port 69) and HTTP (port 8069).
 - For an `identifiant` parameter: `RELAIS_<ID>_USER`, `_PASS` and `_ENABLE`, used by the helper library. Never print them.
-- `RELAIS_CONNEXION`: `console:<n>` or `ssh:<address>`.
-- `RELAIS_AIDE`: path of the shell helper library to source (`relais_connect`, `relais_envoyer`, `relais_envoyer_secret`, `relais_attendre_invite`, `relais_console_login`, `relais_break`, `relais_ip_vers`).
+- `RELAIS_CONNEXION`: `console:<port>`, `ssh:<address>` or `telnet:<address>`.
+- `RELAIS_AIDE`: path of the shell helper library to source (`relais_connect`, `relais_envoyer`, `relais_envoyer_secret`, `relais_attendre_invite`, `relais_console_login`, `relais_break`, `relais_ip_vers`, `relais_deposer`, `relais_fin`). Each returns 0 on success, 1 on an expected failure (timeout, credential refused, connection impossible), 2 on a usage error, 3 outside a run.
+
+The helper library holds **one session per run**, towards `RELAIS_CONNEXION`, set by Relais: changing the variable does not move the session. `relais_connect ID` logs in and goes to the privileged prompt; over SSH the credential is mandatory. A second `relais_connect` is refused until `relais_fin` (after a reload, call `relais_fin` before reconnecting). To reach another device, open a session from the device itself (`ssh -l …`, as `find-mac` does). `relais_attendre_invite` returns what the device sent, starting with the echo of the command: the `cmd` helper drops that first line.
 
 Scripts with `besoin: [reseau]` or `[aucun]` (such as `network/scripts/discovery`) run on the box itself and may also be started by hand, with command-line options; they must work without `RELAIS_AIDE`.
 
 ## What the script must do
 
-- Write progress to file descriptor 3 as `@etape N ok|ko message`. Exit 0 on success; otherwise the last line says why.
+- Write progress to file descriptor 3 as `@etape N ok|ko message` (`exec 3>&1` first: Relais reads the steps on the standard output).
+- Write a produced file (report, saved configuration) in the current folder (the run folder, the only writable place) and send it with `relais_deposer FILE [NAME]`; Relais files it where the run asked (`RELAIS_DESTINATION`), the script never chooses. Exit 0 on success; otherwise the last line says why.
 - Check every free-text parameter against an allow-list **on the line where it is read**, with `safe_text NAME VALUE MAX [SET]` (sets: `name`, `phrase`, `secret`, `list`, `ip`, `hex`, `mac`), `safe_number NAME VALUE MIN MAX`, or the `ports` helper. The checker rejects a `RELAIS_PARAM_*` read that goes through none of them.
 - Send secrets only with `relais_envoyer_secret`, never through `echo`, `printf`, `fail`, `dialog` or `relais_envoyer`.
 - Do nothing destructive without an explicit confirmation parameter (`case`, unticked by default).
@@ -55,13 +58,16 @@ Copy the small helpers (`ok`, `fail`, `is_true`, `safe_text`, `safe_number`) fro
 
 ## Tests
 
-Each script has `tests/<slug>.sh`. Device scripts run against `tests/aide-factice.sh`, a fake helper library that replays canned device output and records what was sent; box scripts put fake tools (`ip`, `nmap`…) first in `PATH`. Cover at least: the normal run, every refusal of a bad parameter, and the confirmation guard.
+Each script has `tests/<slug>.sh`. Device scripts run against `tests/aide-factice.sh`, a fake helper library with the same functions, arguments and return codes as the real one, that replays canned device output (echo of the command included) and records what was sent and what was deposited; box scripts put fake tools (`ip`, `nmap`…) first in `PATH`. Cover at least: the normal run, every refusal of a bad parameter, and the confirmation guard. `tests/aide.sh` checks the fake against the Relais contract.
 
 ```sh
 sh tests/lancer.sh               # checker + every test
 sh tests/lancer.sh <slug>        # one script
 python3 tools/verifier.py .      # checker alone
+RELAIS_AIDE=reelle sh tests/lancer.sh   # same tests, real relais.sh
 ```
+
+With `RELAIS_AIDE=reelle`, the scripts source the real `deploy/aide/relais.sh` of the Relais repository (`RELAIS_DEPOT`, `../Relais` by default), which calls a fake `relais-agent` (`tests/faux-agent/`) playing the same scenarios: this checks every call goes through the real library with the right arguments, and that a secret never appears in the arguments of `relais-agent`.
 
 A Relais hub also validates the catalogue with `relais-hub check-library <folder>`.
 

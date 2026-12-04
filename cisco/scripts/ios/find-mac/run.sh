@@ -47,15 +47,17 @@ safe_number() {
 }
 
 # cmd LINE [TIMEOUT] [DISPLAY] : sends a command, returns the output up to
-# the prompt. With DISPLAY (the line holds a secret, masked), the line goes
-# through relais_envoyer_secret and only DISPLAY appears in the messages.
+# the prompt, without the echo of the command (its first line). With DISPLAY
+# (the line holds a secret, masked), the line goes through
+# relais_envoyer_secret and only DISPLAY appears in the messages.
 cmd() {
 	if [ -n "${3:-}" ]; then
 		relais_envoyer_secret "$1"
 	else
 		relais_envoyer "$1"
 	fi
-	relais_attendre_invite '[>#] *$' "${2:-60}" || fail "no answer from the device to « ${3:-$1} »"
+	_r=$(relais_attendre_invite '[>#] *$' "${2:-60}") || fail "no answer from the device to « ${3:-$1} »"
+	printf '%s\n' "$_r" | sed 1d
 }
 
 # conf LINE : configuration line; refused → failure.
@@ -111,6 +113,37 @@ ports() {
 	done
 }
 
+# hop ADDRESS : SSH session from the current switch to the next one, with
+# the same credential, up to its privileged prompt. The box holds a single
+# session per run (towards the first switch): the next switches are reached
+# from the switches themselves. Fails if the neighbour refuses.
+hop() {
+	relais_envoyer_secret "ssh -l $user $1"
+	_m=$(relais_attendre_invite '([Pp]assword: *|[>#] *)$' 60) || return 1
+	if last_line "$_m" | grep -q '[Pp]assword: *$'; then
+		relais_envoyer_secret "$RELAIS_ACCES_PASS"
+		_m=$(relais_attendre_invite '([Pp]assword: *|[>#] *)$' 60) || return 1
+	fi
+	case $_m in *"% "*) return 1 ;; esac
+	case $(last_line "$_m") in
+	*'#' | *'# ') return 0 ;;
+	*'>' | *'> ') ;;
+	*) return 1 ;;
+	esac
+	# User mode: enable, with the enable secret (or the password).
+	relais_envoyer "enable"
+	_m=$(relais_attendre_invite '([Pp]assword: *|[>#] *)$' 60) || return 1
+	if last_line "$_m" | grep -q '[Pp]assword: *$'; then
+		relais_envoyer_secret "${RELAIS_ACCES_ENABLE:-$RELAIS_ACCES_PASS}"
+		_m=$(relais_attendre_invite '([Pp]assword: *|[>#] *)$' 60) || return 1
+	fi
+	case $(last_line "$_m") in *'#' | *'# ') return 0 ;; esac
+	return 1
+}
+
+# last_line TEXT : last non-empty line of TEXT.
+last_line() { printf '%s\n' "$1" | awk 'NF {l = $0} END {print l}'; }
+
 # 1. Adresse
 mac=$(safe_text "adresse MAC" "${RELAIS_PARAM_MAC:-}" 17 mac)
 sauts=$(safe_number "number of hops" "${RELAIS_PARAM_SAUTS_MAX:-6}" 1 20)
@@ -120,14 +153,15 @@ mac=$(printf '%s\n' "$hexa" | sed 's/^\(....\)\(....\)\(....\)$/\1.\2.\3/')
 ok 1 "$mac"
 
 # 2
+user=$(safe_text "credential user name" "${RELAIS_ACCES_USER:-}" 64 secret)
 relais_connect acces || fail "cannot connect to the device ($RELAIS_CONNEXION)"
 cmd "terminal length 0" >/dev/null
 ok 2 "$RELAIS_CONNEXION"
 
 # 3. Hop by hop
 n=1
+ici=${RELAIS_CONNEXION#*:}
 while :; do
-	ici=${RELAIS_CONNEXION#*:}
 	table=$(cmd "show mac address-table address $mac")
 	case $table in *"% Invalid input"*) table=$(cmd "show mac-address-table address $mac") ;; esac
 	ligne=$(printf '%s\n' "$table" | awk -v m="$mac" 'tolower($0) ~ m {print; exit}')
@@ -162,9 +196,8 @@ while :; do
 	[ -n "$ipv" ] || fail "$port leads to switch $nom, without a CDP address: carry on by hand on $nom"
 	[ "$n" -lt "$sauts" ] || fail "more than $sauts switches crossed: last port seen $ici $port"
 	echo "$port leads to switch $nom ($ipv): carrying on there"
-	RELAIS_CONNEXION=ssh:$ipv
-	export RELAIS_CONNEXION
-	relais_connect acces || fail "$nom ($ipv) unreachable from the box: carry on by hand on $nom"
+	hop "$ipv" || fail "$nom ($ipv) unreachable by SSH from $ici, or credential refused: carry on by hand on $nom"
+	ici=$ipv
 	cmd "terminal length 0" >/dev/null
 	n=$((n + 1))
 done

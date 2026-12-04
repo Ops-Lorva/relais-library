@@ -1,6 +1,6 @@
 nom: Push a configuration
 description: Sends a configuration file from the library, served by the box over TFTP or HTTP, to the startup-config (replaced) or the running-config (merged). Backs up the old config to the box first.
-version: 1.0.0
+version: 1.0.1
 public: technicien
 besoin: [equipement]
 parametres:

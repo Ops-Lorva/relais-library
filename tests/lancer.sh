@@ -1,9 +1,25 @@
 #!/bin/sh
 # Lance le validateur du catalogue puis tous les tests des scripts.
 # Usage : sh tests/lancer.sh [slug…]
+#         RELAIS_AIDE=reelle [RELAIS_DEPOT=../Relais] sh tests/lancer.sh [slug…]
+# Par défaut, les scripts lisent la bibliothèque d'aide factice
+# (tests/aide-factice.sh) ; avec RELAIS_AIDE=reelle, la vraie relais.sh du
+# dépôt Relais, qui appelle un faux relais-agent (tests/faux-agent).
 set -u
 cd "$(dirname "$0")/.."
 rate=0
+
+if [ "${RELAIS_AIDE:-}" = reelle ]; then
+	depot=${RELAIS_DEPOT:-../Relais}
+	RELAIS_DEPOT=$(cd "$depot" 2>/dev/null && pwd) || {
+		echo "RELAIS_AIDE=reelle : dépôt Relais introuvable (RELAIS_DEPOT=$depot)" >&2
+		exit 1
+	}
+	export RELAIS_DEPOT
+	echo "== bibliothèque d'aide : $RELAIS_DEPOT/deploy/aide/relais.sh (réelle)"
+else
+	echo "== bibliothèque d'aide : tests/aide-factice.sh (factice)"
+fi
 
 echo "== validateur"
 python3 tools/verifier.py . || rate=$((rate + 1))

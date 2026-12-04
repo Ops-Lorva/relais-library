@@ -1,6 +1,6 @@
 nom: Cable test (TDR)
 description: Runs the TDR test on a copper port and explains the state of each pair (good, open, short) with the distance to the fault.
-version: 1.0.0
+version: 1.0.1
 public: technicien
 besoin: [equipement]
 parametres:

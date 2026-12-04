@@ -1,6 +1,6 @@
 nom: Diagnostic
 description: Read-only survey — version, hardware, environment, interfaces, CDP and LLDP neighbours, VLANs, spanning-tree, PoE, log — with a summary of the port states.
-version: 1.0.0
+version: 1.0.1
 public: technicien
 besoin: [equipement]
 parametres:

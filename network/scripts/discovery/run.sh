@@ -25,6 +25,9 @@ PATH=$PATH:/usr/sbin:/sbin
 export PATH
 umask 027
 exec 3>&1
+# Under Relais, the helper library sends the report to the hub
+# (relais_deposer); by hand, it is only written.
+[ -z "${RELAIS_AIDE:-}" ] || . "$RELAIS_AIDE"
 
 current=1
 ok() { echo "@etape $1 ok ${2:-}" >&3; current=$(($1 + 1)); }
@@ -670,6 +673,9 @@ chmod 640 "$tmp"
 case $output in /var/lib/relais/*) chown --reference="$dir" "$tmp" 2>/dev/null || true ;; esac
 mv -f -- "$tmp" "$output"
 
-[ -z "${RELAIS_AIDE:-}" ] || cat "$output"
 echo "Report: $output"
+if [ -n "${RELAIS_AIDE:-}" ]; then
+	cat "$output"
+	relais_deposer "$output" || fail "report written ($output) but not sent to the hub"
+fi
 ok 7 "$ndev device(s) — $output"

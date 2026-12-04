@@ -1,0 +1,34 @@
+#!/bin/sh
+# Faux « relais-agent aide <commande> » pour RELAIS_AIDE=reelle : la vraie
+# relais.sh du dépôt Relais l'appelle comme l'agent du boîtier, avec les
+# mêmes arguments (envoyer-secret lit sa ligne sur l'entrée standard) ; il
+# joue le scénario du test avec tests/aide-factice.sh et sort avec les codes
+# de docs/scripts.md.
+set -u
+ici=$(cd "$(dirname "$0")" && pwd)
+. "$ici/../aide-factice.sh"
+
+# Arguments reçus, pour vérifier qu'aucun secret n'y passe.
+printf '%s\n' "$*" >>"$FAUX_DIR/arguments"
+
+[ "${1:-}" = aide ] || { echo "relais-agent (faux) : seule « aide » est jouée" >&2; exit 2; }
+shift
+[ $# -ge 1 ] || { _faux_usage "commande attendue"; exit; }
+commande=$1
+shift
+case $commande in
+connect) relais_connect "$@" ;;
+envoyer) relais_envoyer "$@" ;;
+envoyer-secret)
+	[ $# -eq 0 ] || { _faux_usage "envoyer-secret (ligne lue sur l'entrée standard, jamais en argument)"; exit; }
+	IFS= read -r ligne || [ -n "$ligne" ] || { _faux_usage "envoyer-secret : ligne attendue sur l'entrée standard"; exit; }
+	relais_envoyer_secret "$ligne"
+	;;
+attendre-invite) relais_attendre_invite "$@" ;;
+console-login) relais_console_login "$@" ;;
+break) relais_break "$@" ;;
+ip-vers) relais_ip_vers "$@" ;;
+deposer) relais_deposer "$@" ;;
+fin) relais_fin "$@" ;;
+*) _faux_usage "commande « $commande » inconnue" ;;
+esac

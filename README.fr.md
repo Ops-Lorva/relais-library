@@ -38,7 +38,9 @@ Le dépôt ne contient aucune image système (licences) : chacun fournit les sie
 | `cisco/scripts/ios` | `push-ios` | Pousse une image IOS : place libre, copie, `verify /md5`, `boot system` (ancienne image gardée en secours), enregistrement, redémarrage sur demande |
 | `cisco/scripts/ios` | `replace-config` | Remplace toute la running-config (`configure replace` avec retour arrière automatique) |
 | `cisco/scripts/ios` | `backup-config` | Sauvegarde la running-config et la startup-config sur le boîtier |
+| `cisco/scripts/ios` | `get-config` | Récupère la running-config, la startup-config et `show version`, envoyées au hub en fichiers |
 | `cisco/scripts/ios` | `diagnostic` | Relevé d'état en lecture seule |
+| `cisco/scripts/ios` | `inventory` | Inventaire lisible : logiciel, numéros de série et modules, voisins CDP/LLDP, interfaces, en rapport Markdown envoyé au hub |
 | `cisco/scripts/ios` | `base-config` | Nom, domaine, utilisateur local, enable secret, bannière, NTP, SSH v2, VTY |
 | `cisco/scripts/ios` | `vlan-trunk` | Crée un VLAN et l'ajoute aux trunks 802.1Q |
 | `cisco/scripts/ios` | `access-ports` | Ports d'accès : VLAN données et voix, PortFast, BPDU Guard |

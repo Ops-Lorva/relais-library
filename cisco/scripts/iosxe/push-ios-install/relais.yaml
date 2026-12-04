@@ -1,6 +1,6 @@
 nom: Upgrade in INSTALL mode
 description: Copies an IOS-XE image from the box, checks the hash, installs it on the whole stack (install add file … activate commit), waits for the reload and checks the version of each member.
-version: 1.0.0
+version: 1.0.1
 public: technicien
 besoin: [equipement]
 parametres:

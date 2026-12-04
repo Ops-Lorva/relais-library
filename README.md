@@ -38,7 +38,9 @@ The repository ships no system image (for licensing reasons): bring your own. No
 | `cisco/scripts/ios` | `push-ios` | Push an IOS image: free space, copy, `verify /md5`, `boot system` (old image kept as fallback), save, reload on request |
 | `cisco/scripts/ios` | `replace-config` | Replace the whole running-config (`configure replace` with an automatic rollback timer) |
 | `cisco/scripts/ios` | `backup-config` | Back up running-config and startup-config to the box |
+| `cisco/scripts/ios` | `get-config` | Read running-config, startup-config and `show version`, sent to the hub as files |
 | `cisco/scripts/ios` | `diagnostic` | Read-only health report |
+| `cisco/scripts/ios` | `inventory` | Readable inventory: software, serial numbers and modules, CDP/LLDP neighbours, interfaces, as a Markdown report sent to the hub |
 | `cisco/scripts/ios` | `base-config` | Hostname, domain, local user, enable secret, banner, NTP, SSH v2, VTY |
 | `cisco/scripts/ios` | `vlan-trunk` | Create a VLAN and add it to 802.1Q trunks |
 | `cisco/scripts/ios` | `access-ports` | Access ports: data and voice VLAN, PortFast, BPDU Guard |

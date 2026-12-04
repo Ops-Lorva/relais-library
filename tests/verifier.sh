@@ -122,6 +122,43 @@ verifier
 echoue
 sortie_contient "dure_max"
 
+cas "depose: true et relais_deposer : accepté"
+catalogue
+echo "depose: true" >>"$C/cisco/scripts/ios/exemple/relais.yaml"
+echo 'relais_deposer rapport.md' >>"$C/cisco/scripts/ios/exemple/run.sh"
+verifier
+reussi
+
+cas "relais_deposer sans depose: true"
+catalogue
+echo 'relais_deposer rapport.md' >>"$C/cisco/scripts/ios/exemple/run.sh"
+verifier
+echoue
+sortie_contient "depose"
+
+cas "depose: true sans relais_deposer"
+catalogue
+echo "depose: true" >>"$C/cisco/scripts/ios/exemple/relais.yaml"
+verifier
+echoue
+sortie_contient "relais_deposer"
+
+cas "depose non booléen"
+catalogue
+echo "depose: oui" >>"$C/cisco/scripts/ios/exemple/relais.yaml"
+echo 'relais_deposer rapport.md' >>"$C/cisco/scripts/ios/exemple/run.sh"
+verifier
+echoue
+sortie_contient "depose"
+
+cas "id de plus de 32 caractères"
+catalogue
+sed -i 's/id: vlan$/id: v123456789012345678901234567890xy/; s/RELAIS_PARAM_VLAN/RELAIS_PARAM_V123456789012345678901234567890XY/' \
+	"$C/cisco/scripts/ios/exemple/relais.yaml" "$C/cisco/scripts/ios/exemple/run.sh"
+verifier
+echoue
+sortie_contient "v123456789012345678901234567890xy"
+
 # secret CODE : ajoute un paramètre mot_de_passe « mdp » et CODE au script.
 secret() {
 	catalogue

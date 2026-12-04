@@ -2,8 +2,25 @@
 # Chaque cas tourne dans un dossier temporaire neuf (jamais effacé par les
 # tests) ; run.sh y lit la bibliothèque d'aide factice et un scénario de
 # sorties IOS enregistrées.
+#
+# RELAIS_AIDE=reelle : run.sh lit la vraie relais.sh du dépôt Relais
+# ($RELAIS_DEPOT, ../Relais par défaut), qui appelle un faux relais-agent
+# (tests/faux-agent) jouant le même scénario.
 
 RACINE=$(cd "$(dirname "$0")/.." && pwd)
+RELAIS_DEPOT=${RELAIS_DEPOT:-$RACINE/../Relais}
+case ${RELAIS_AIDE:-} in
+reelle)
+	MODE_AIDE=reelle
+	[ -f "$RELAIS_DEPOT/deploy/aide/relais.sh" ] || {
+		echo "RELAIS_AIDE=reelle : $RELAIS_DEPOT/deploy/aide/relais.sh absent (RELAIS_DEPOT)" >&2
+		exit 1
+	}
+	PATH=$RACINE/tests/faux-agent:$PATH
+	export PATH
+	;;
+*) MODE_AIDE=factice ;;
+esac
 ECHECS=0
 CAS=
 FAUTE=
@@ -17,10 +34,17 @@ cas() {
 	: >"$FAUX_DIR/journal"
 	: >"$FAUX_DIR/evenements"
 	: >"$FAUX_DIR/scenario"
+	: >"$FAUX_DIR/session"
 	export FAUX_DIR
-	export RELAIS_AIDE="$RACINE/tests/aide-factice.sh"
+	if [ "$MODE_AIDE" = reelle ]; then
+		export RELAIS_AIDE="$RELAIS_DEPOT/deploy/aide/relais.sh"
+	else
+		export RELAIS_AIDE="$RACINE/tests/aide-factice.sh"
+	fi
 	export RELAIS_CONNEXION=ssh:198.51.100.2
-	export RELAIS_ACCES_USER=admin RELAIS_ACCES_PASS=secret RELAIS_ACCES_ENABLE=enable
+	export RELAIS_ACCES_USER=admin RELAIS_ACCES_PASS=secret-42 RELAIS_ACCES_ENABLE=enable-42
+	export RELAIS_EXECUTION=x-1 RELAIS_JETON=jeton-de-test RELAIS_DESTINATION=site
+	export RELAIS_SOCKET="$FAUX_DIR/agent.sock"
 }
 
 # fin_cas : affiche le résultat du cas en cours.
@@ -43,12 +67,14 @@ fin_cas() {
 # (format décrit dans aide-factice.sh).
 scenario() { cat >>"$FAUX_DIR/scenario"; }
 
-# lancer SCRIPT [VAR=VALEUR…] : lance SCRIPT/run.sh (chemin depuis la racine).
+# lancer SCRIPT [VAR=VALEUR…] : lance SCRIPT/run.sh (chemin depuis la racine)
+# dans le dossier du cas, comme Relais dans le dossier de l'exécution : les
+# fichiers que le script écrit y restent.
 lancer() {
 	_script=$1
 	shift
 	CODE=0
-	env "$@" sh "$RACINE/$_script/run.sh" >"$FAUX_DIR/sortie" 2>&1 || CODE=$?
+	(cd "$FAUX_DIR" && env "$@" sh "$RACINE/$_script/run.sh") >"$FAUX_DIR/sortie" 2>&1 || CODE=$?
 }
 
 # lister SCRIPT ID [VAR=VALEUR…] : lance run.sh --lister ID.
@@ -57,7 +83,18 @@ lister() {
 	_id=$2
 	shift 2
 	CODE=0
-	env "$@" sh "$RACINE/$_script/run.sh" --lister "$_id" >"$FAUX_DIR/sortie" 2>&1 || CODE=$?
+	(cd "$FAUX_DIR" && env "$@" sh "$RACINE/$_script/run.sh" --lister "$_id") >"$FAUX_DIR/sortie" 2>&1 || CODE=$?
+}
+
+# essai CODE [VAR=VALEUR…] : lance CODE (shell) après avoir sourcé la
+# bibliothèque d'aide, dans le dossier du cas, comme une nouvelle exécution
+# (aucune session ouverte).
+essai() {
+	_code=$1
+	shift
+	CODE=0
+	: >"$FAUX_DIR/session"
+	(cd "$FAUX_DIR" && env "$@" sh -c '. "$RELAIS_AIDE"; '"$_code") >"$FAUX_DIR/sortie" 2>&1 || CODE=$?
 }
 
 faute() { [ -n "$FAUTE" ] || FAUTE=$*; }
@@ -92,6 +129,10 @@ etapes_ok() {
 		grep -q "^@etape $_i ok" "$FAUX_DIR/sortie" || faute "étape $_i non ok"
 		_i=$((_i + 1))
 	done
+}
+# depose NOM : un fichier a été déposé au hub sous NOM (relais_deposer).
+depose() {
+	grep -qxF -- "DEPOSER $1" "$FAUX_DIR/evenements" && [ -f "$FAUX_DIR/depots/$1" ] || faute "non déposé : $1"
 }
 etape_ko() { grep -q "^@etape $1 ko" "$FAUX_DIR/sortie" || faute "étape $1 non ko"; }
 

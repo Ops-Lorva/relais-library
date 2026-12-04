@@ -1,6 +1,6 @@
 nom: Password recovery
 description: Recovery through the console — boot interrupted, boot without the config, original config restored, new enable secret, then back to a normal boot. The config is kept.
-version: 1.0.0
+version: 1.0.1
 public: technicien
 besoin: [console]
 parametres:

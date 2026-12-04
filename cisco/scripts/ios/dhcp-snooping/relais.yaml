@@ -1,6 +1,6 @@
 nom: DHCP snooping
 description: Enables DHCP snooping on VLANs, with the trusted ports (towards the DHCP server or the core) declared before activation.
-version: 1.0.0
+version: 1.0.1
 public: technicien
 besoin: [equipement]
 parametres:

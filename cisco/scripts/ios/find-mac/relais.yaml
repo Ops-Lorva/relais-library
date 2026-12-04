@@ -1,6 +1,6 @@
 nom: Find a MAC address
 description: Finds the port where a MAC address is plugged in, following CDP neighbours from switch to switch (read-only).
-version: 1.0.0
+version: 1.1.0
 public: technicien
 besoin: [equipement]
 parametres:
@@ -28,9 +28,10 @@ duree_max: 10m
 executable: run.sh
 compatibilite: [Catalyst IOS 12.2(46) and later, Catalyst IOS-XE]
 notes: >-
-  No change. Each hop opens an SSH session from the box to the CDP address
-  of the neighbour switch, with the same credential: the box must reach
-  those addresses. Only neighbours announcing the « Switch » capability are
+  No change. The box connects to the first switch only; each hop opens an
+  SSH session from the current switch to the CDP address of the neighbour
+  switch (ssh -l), with the same credential: the switches must reach each
+  other by SSH. Only neighbours announcing the « Switch » capability are
   followed; a phone or an access point stops the search. On a port channel
   (Po), the first member is followed. Falls back to show mac-address-table
   on old IOS releases.

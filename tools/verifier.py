@@ -10,6 +10,8 @@ En attendant `relais-hub check-library <dossier>`, vérifie :
   RELAIS_<ID>_USER|_PASS|_ENABLE ou relais_connect <id> pour un
   identifiant), et chaque
   RELAIS_PARAM_<ID> lu est déclaré ;
+- `depose: true` (booléen) si et seulement si l'exécutable appelle
+  relais_deposer ;
 - chaque étape déclarée est annoncée (`@etape N` ou `ok N`) ;
 - `source: script` → l'exécutable répond à --lister ;
 - chaque script a son test tests/<slug>.sh ;
@@ -32,8 +34,8 @@ TYPES = {"texte", "nombre", "choix", "case", "ip", "reseau", "vlan", "interface"
          "mot_de_passe", "identifiant", "fichier", "port_console"}
 SOURCES = {"interfaces", "vlans", "script"}
 CHAMPS_MANIFESTE = {"nom", "description", "version", "public", "besoin", "parametres",
-                    "etapes", "duree_max", "executable",
-                    # facultatifs, propres au catalogue (ignorés par le hub J1)
+                    "etapes", "duree_max", "executable", "depose",
+                    # facultatifs, lus par le hub depuis le jalon 5
                     "compatibilite", "notes"}
 CHAMPS_PARAMETRE = {"id", "type", "libelle", "aide", "source", "filtre", "dossier",
                     "visible_si", "motif", "requis", "multiple", "defaut", "min", "max",
@@ -80,6 +82,9 @@ def verifier_manifeste(racine, dossier, fautes):
     etapes = m.get("etapes") or []
     if not etapes:
         fautes.append("etapes : absentes")
+    depose = m.get("depose", False)
+    if not isinstance(depose, bool):
+        fautes.append(f"depose : {depose!r}, true ou false attendu")
     duree = m.get("duree_max")
     if duree is not None and not DUREE.match(str(duree)):
         fautes.append(f"duree_max : {duree!r} n'est pas une durée")
@@ -112,8 +117,8 @@ def verifier_manifeste(racine, dossier, fautes):
                 fautes.append(f"paramètre {nom} : champ inconnu {k}")
         if not pid:
             fautes.append(f"paramètre {nom} : id absent")
-        elif not re.match(r"^[a-z][a-z0-9_]*$", pid):
-            fautes.append(f"paramètre {nom} : id en minuscules, chiffres et _ attendu")
+        elif not re.match(r"^[a-z][a-z0-9_]{0,31}$", pid):
+            fautes.append(f"paramètre {nom} : id en minuscules, chiffres et _, une lettre d'abord, 32 au plus")
         elif pid in declares:
             fautes.append(f"paramètre {nom} : id en double")
         if not str(p.get("libelle") or "").strip():
@@ -135,6 +140,13 @@ def verifier_manifeste(racine, dossier, fautes):
 
     if not code:
         return
+    # depose: true ⇔ le script dépose (relais_deposer) : le formulaire
+    # propose alors « Ranger le résultat dans ».
+    appelle = re.search(r"^[^#\n]*\brelais_deposer\b", code, re.M) is not None
+    if depose is True and not appelle:
+        fautes.append("depose: true, mais relais_deposer n'est jamais appelé")
+    if appelle and depose is not True:
+        fautes.append("relais_deposer appelé : déclarer depose: true")
     for pid, p in declares.items():
         if p.get("type") == "identifiant":
             lu = re.search(rf"RELAIS_{pid.upper()}_(USER|PASS|ENABLE)\b", code) or \

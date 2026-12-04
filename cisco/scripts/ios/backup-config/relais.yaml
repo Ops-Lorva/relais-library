@@ -1,6 +1,6 @@
 nom: Configuration backup
 description: Copies the running-config and the startup-config to the box (TFTP), as <hostname>-<date>-running.cfg and -startup.cfg.
-version: 1.0.0
+version: 1.0.1
 public: client
 besoin: [equipement]
 parametres:

@@ -1,6 +1,6 @@
 nom: Push an IOS image
 description: Copies an image from the library from the box (HTTP or TFTP), checks free space and the hash (verify /md5), sets boot system (new image first, old one second), saves, and reloads if asked.
-version: 1.0.0
+version: 1.0.1
 public: technicien
 besoin: [equipement]
 parametres:

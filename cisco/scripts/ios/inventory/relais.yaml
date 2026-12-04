@@ -1,0 +1,27 @@
+nom: Inventory
+description: Readable inventory of a device — software, model, serial numbers and modules, CDP and LLDP neighbours, interface states — as a Markdown report sent to the hub.
+version: 1.0.0
+public: technicien
+besoin: [equipement]
+parametres:
+  - id: acces
+    type: identifiant
+    libelle: Device credential
+    requis: true
+etapes:
+  - Device reached
+  - System
+  - Hardware
+  - Neighbours
+  - Interfaces
+  - Report sent to the hub
+duree_max: 5m
+executable: run.sh
+depose: true
+compatibilite: [IOS 12.2 and later, IOS-XE]
+notes: >-
+  No change. Reads show version, show inventory, show cdp neighbors detail,
+  show lldp neighbors detail and show interfaces status (show ip interface
+  brief on a router). Commands missing on the platform, or LLDP and CDP
+  turned off, are written in the report. Unlike diagnostic, which shows the
+  raw outputs, this script summarises them in tables.

@@ -1,6 +1,6 @@
 nom: Network discovery
 description: Non-intrusive inventory of the devices reachable from the box (ARP, ping, short port list, LLDP/CDP, DHCP, mDNS, NetBIOS), with the switch port the box is plugged into, as a Markdown report.
-version: 1.0.0
+version: 1.1.0
 public: technicien
 besoin: [reseau]
 parametres:
@@ -42,11 +42,13 @@ etapes:
   - Report written
 duree_max: 30m
 executable: run.sh
+depose: true
 compatibilite: [Debian, Raspberry Pi OS]
 notes: >-
   Run on the box, as root for a complete inventory (ARP sweep, passive
   listening, SYN scan). Uses nmap, arp-scan, tcpdump and nbtscan when present;
   a missing tool is reported and its step skipped. WireGuard, tun/tap and
   other virtual interfaces, and the networks routed through them, are never
-  scanned. By hand: sudo ./run.sh [--output report.md] [--interface eth0]
-  [--networks "192.0.2.0/24 …"] [--quick] [--full] [--snmp].
+  scanned. Under Relais, the report is sent to the hub (relais_deposer) and
+  filed where the run asked. By hand: sudo ./run.sh [--output report.md]
+  [--interface eth0] [--networks "192.0.2.0/24 …"] [--quick] [--full] [--snmp].

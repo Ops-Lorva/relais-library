@@ -384,8 +384,26 @@ ENV_EN_PLUS="RELAIS_PARAM_NETWORKS=198.51.100.0/24 RELAIS_PARAM_QUICK=true" deco
 reussi
 pas_envoye_motif '^arp-scan .*192\.0\.2\.0/24'
 grep -q "Quick mode" "$FAUX_DIR/rapport.md" || faute "mode rapide non signalé"
-# Sous le hub, le rapport est aussi recopié sur la sortie.
+# Sous le hub, le rapport est aussi recopié sur la sortie, et déposé.
 sortie_contient "| 198.51.100.40 |"
+depose "rapport.md"
+cmp -s "$FAUX_DIR/rapport.md" "$FAUX_DIR/depots/rapport.md" || faute "rapport déposé différent"
+
+cas "lancé à la main, sans RELAIS_AIDE : rien de déposé"
+faux_outils
+ENV_EN_PLUS="RELAIS_AIDE=" decouvrir
+reussi
+[ -f "$FAUX_DIR/rapport.md" ] || faute "rapport absent"
+! grep -q '^DEPOSER' "$FAUX_DIR/evenements" || faute "déposé hors de Relais"
+sortie_sans "| 198.51.100.40 |"
+
+cas "dépôt refusé : échec de la dernière étape, rapport gardé"
+faux_outils
+ENV_EN_PLUS="RELAIS_JETON=" decouvrir
+echoue
+etape_ko 7
+[ -f "$FAUX_DIR/rapport.md" ] || faute "rapport absent"
+derniere_ligne "not sent to the hub"
 
 cas "paramètre du hub invalide : refusé"
 faux_outils
