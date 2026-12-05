@@ -42,7 +42,6 @@ El repositorio no incluye ninguna imagen de sistema (por licencias): cada uno ap
 | `cisco/scripts/ios` | `get-config` | Recupera la running-config, la startup-config y `show version`, enviadas al hub como archivos; las configuraciones entran en el historial del equipo (rol `sauvegarde-config`) |
 | `cisco/scripts/ios` | `diagnostic` | Informe de estado en solo lectura |
 | `cisco/scripts/ios` | `inventory` | Inventario legible: software, números de serie y módulos, vecinos CDP/LLDP, interfaces, en un informe Markdown enviado al hub; describe el equipo al hub (rol `inventaire`) |
-| `cisco/scripts/ios` | `storage-inventory` | Espacio libre y archivos de la flash, en servicio o inactivos, para el hub; borra los archivos inactivos que se le indican (rol `inventaire-stockage`) |
 | `cisco/scripts/ios` | `base-config` | Nombre, dominio, usuario local, enable secret, banner, NTP, SSH v2, VTY |
 | `cisco/scripts/ios` | `vlan-trunk` | Crea una VLAN y la añade a los trunks 802.1Q |
 | `cisco/scripts/ios` | `access-ports` | Puertos de acceso: VLAN de datos y de voz, PortFast, BPDU Guard |

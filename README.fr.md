@@ -42,7 +42,6 @@ Le dépôt ne contient aucune image système (licences) : chacun fournit les sie
 | `cisco/scripts/ios` | `get-config` | Récupère la running-config, la startup-config et `show version`, envoyées au hub en fichiers ; les configurations entrent dans l'historique de l'équipement (rôle `sauvegarde-config`) |
 | `cisco/scripts/ios` | `diagnostic` | Relevé d'état en lecture seule |
 | `cisco/scripts/ios` | `inventory` | Inventaire lisible : logiciel, numéros de série et modules, voisins CDP/LLDP, interfaces, en rapport Markdown envoyé au hub ; décrit l'équipement au hub (rôle `inventaire`) |
-| `cisco/scripts/ios` | `storage-inventory` | Place libre et fichiers de la flash, en service ou inactifs, pour le hub ; supprime les fichiers inactifs qu'on lui désigne (rôle `inventaire-stockage`) |
 | `cisco/scripts/ios` | `base-config` | Nom, domaine, utilisateur local, enable secret, bannière, NTP, SSH v2, VTY |
 | `cisco/scripts/ios` | `vlan-trunk` | Crée un VLAN et l'ajoute aux trunks 802.1Q |
 | `cisco/scripts/ios` | `access-ports` | Ports d'accès : VLAN données et voix, PortFast, BPDU Guard |

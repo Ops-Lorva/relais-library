@@ -42,7 +42,6 @@ The repository ships no system image (for licensing reasons): bring your own. No
 | `cisco/scripts/ios` | `get-config` | Read running-config, startup-config and `show version`, sent to the hub as files; the configurations go to the device history (role `sauvegarde-config`) |
 | `cisco/scripts/ios` | `diagnostic` | Read-only health report |
 | `cisco/scripts/ios` | `inventory` | Readable inventory: software, serial numbers and modules, CDP/LLDP neighbours, interfaces, as a Markdown report sent to the hub; describes the device to the hub (role `inventaire`) |
-| `cisco/scripts/ios` | `storage-inventory` | Free space and files of the flash, in service or inactive, for the hub; deletes the inactive files it names (role `inventaire-stockage`) |
 | `cisco/scripts/ios` | `base-config` | Hostname, domain, local user, enable secret, banner, NTP, SSH v2, VTY |
 | `cisco/scripts/ios` | `vlan-trunk` | Create a VLAN and add it to 802.1Q trunks |
 | `cisco/scripts/ios` | `access-ports` | Access ports: data and voice VLAN, PortFast, BPDU Guard |
