@@ -1,6 +1,6 @@
 nom: Monitoring (SNMPv3, syslog, NTP)
 description: Read-only SNMPv3 (view, group, authenticated and encrypted user, allowed station), syslog, log timestamps, NTP and time zone.
-version: 1.0.1
+version: 1.0.2
 public: technicien
 besoin: [equipement]
 parametres:

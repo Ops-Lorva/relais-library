@@ -1,6 +1,6 @@
 nom: Inactive package cleanup
 description: Lists then deletes, on confirmation, the unused packages and images in INSTALL mode (install remove inactive), across the whole stack.
-version: 1.0.1
+version: 1.0.2
 public: technicien
 besoin: [equipement]
 parametres:

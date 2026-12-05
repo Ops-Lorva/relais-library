@@ -1,6 +1,6 @@
 nom: Access ports
 description: Sets ports to access mode — data and voice VLAN, description, PortFast and BPDU Guard. Refuses a trunk port unless forced.
-version: 1.0.1
+version: 1.0.2
 public: technicien
 besoin: [equipement]
 parametres:

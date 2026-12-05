@@ -1,6 +1,6 @@
 nom: Configuration backup
 description: Has the device copy its running-config and startup-config to the box over TFTP; the hub files them in the site's Configurations folder.
-version: 1.0.1
+version: 1.0.2
 public: client
 besoin: [equipement]
 parametres:

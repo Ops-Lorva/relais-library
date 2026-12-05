@@ -1,6 +1,6 @@
 nom: Find a MAC address
 description: Finds the port where a MAC address is plugged in, and on request follows CDP neighbours from switch to switch (read-only).
-version: 1.1.0
+version: 1.2.0
 public: technicien
 besoin: [equipement]
 parametres:

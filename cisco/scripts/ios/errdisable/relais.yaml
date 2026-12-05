@@ -1,6 +1,6 @@
 nom: Err-disabled ports
 description: Lists the err-disabled ports and their cause, brings a port back into service, or sets the automatic recovery per cause.
-version: 1.0.1
+version: 1.1.0
 public: technicien
 besoin: [equipement]
 parametres:

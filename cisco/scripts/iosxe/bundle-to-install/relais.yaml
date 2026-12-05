@@ -1,6 +1,6 @@
 nom: BUNDLE to INSTALL mode
 description: Converts a Catalyst 9000 booted on a .bin (BUNDLE mode) to INSTALL mode, with the image already running (install add file … activate commit), then checks the mode when it comes back.
-version: 1.0.1
+version: 1.0.2
 public: technicien
 besoin: [equipement]
 parametres:

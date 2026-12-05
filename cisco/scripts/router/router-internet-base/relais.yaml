@@ -1,6 +1,6 @@
 nom: Router — basic Internet access
 description: WAN over DHCP or with a static address, LAN, NAT overload, DHCP server for the LAN, DNS, and management limited to the LAN.
-version: 1.0.1
+version: 1.0.2
 public: technicien
 besoin: [equipement]
 parametres:

@@ -1,6 +1,6 @@
 nom: Assisted IOS upgrade
 description: Upgrade prepared by a technician and started by the client — checks the device against the image, saves the configuration to the hub, copies and checks the image, boots it with the running one as fallback, reloads and checks the version on return.
-version: 1.0.0
+version: 1.1.0
 public: client
 besoin: [equipement]
 parametres:

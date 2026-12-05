@@ -1,6 +1,6 @@
 nom: Router — diagnostic
 description: Read-only survey — version, CPU and memory, interfaces, routes, ARP, NAT translations, VPN sessions — with a summary.
-version: 1.0.1
+version: 1.0.2
 public: technicien
 besoin: [equipement]
 parametres:

@@ -1,6 +1,6 @@
 nom: Get the configuration
 description: Reads the running-config, the startup-config and show version, and sends them to the hub as files (<hostname>-<date>-running.cfg, -startup.cfg, -version.txt).
-version: 1.1.0
+version: 1.2.0
 public: client
 besoin: [equipement]
 parametres:

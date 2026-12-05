@@ -1,6 +1,6 @@
 nom: Port security
 description: Sets up port security (number of addresses, sticky, violation mode), shows the status, or brings a blocked port back into service.
-version: 1.0.1
+version: 1.0.2
 public: technicien
 besoin: [equipement]
 parametres:

@@ -1,6 +1,6 @@
 nom: Factory reset
 description: Erases the configuration (write erase) and, optionally, the VLAN database (vlan.dat), then reloads the device, after having its name typed again.
-version: 1.0.1
+version: 1.0.2
 public: technicien
 besoin: [console]
 parametres:

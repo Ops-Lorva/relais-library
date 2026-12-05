@@ -1,6 +1,6 @@
 #!/bin/sh
 # Err-disabled ports (Catalyst IOS / IOS-XE): status, back in service,
-# automatic recovery. « run.sh --lister ports » lists the blocked ports.
+# automatic recovery.
 set -eu
 LC_ALL=C
 export LC_ALL
