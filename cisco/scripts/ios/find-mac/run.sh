@@ -144,12 +144,24 @@ hop() {
 	return 1
 }
 
+# private_ipv4 ADDRESS : a private IPv4 address (10/8, 172.16/12,
+# 192.168/16), the only ones a credential may be sent to (as the SSH
+# addresses an admin declares in Relais).
+private_ipv4() {
+	printf '%s\n' "$1" | awk -F. 'NF != 4 {exit 1}
+		{for (i = 1; i <= 4; i++) if ($i !~ /^[0-9]+$/ || length($i) > 3 || $i > 255) exit 1}
+		$1 == 10 || ($1 == 172 && $2 >= 16 && $2 <= 31) || ($1 == 192 && $2 == 168) {exit 0}
+		{exit 1}'
+}
+
 # last_line TEXT : last non-empty line of TEXT.
 last_line() { printf '%s\n' "$1" | awk 'NF {l = $0} END {print l}'; }
 
 # 1. Adresse
 mac=$(safe_text "adresse MAC" "${RELAIS_PARAM_MAC:-}" 17 mac)
 sauts=$(safe_number "number of hops" "${RELAIS_PARAM_SAUTS_MAX:-6}" 1 20)
+suivre=non
+if is_true "${RELAIS_PARAM_SUIVRE:-}"; then suivre=oui; fi
 hexa=$(printf '%s' "$mac" | tr -d ':.-' | tr 'A-F' 'a-f')
 [ "${#hexa}" -eq 12 ] || fail "invalid MAC address: 12 hexadecimal digits expected"
 mac=$(printf '%s\n' "$hexa" | sed 's/^\(....\)\(....\)\(....\)$/\1.\2.\3/')
@@ -197,6 +209,13 @@ while :; do
 		exit 0
 	fi
 	[ -n "$ipv" ] || fail "$port leads to switch $nom, without a CDP address: carry on by hand on $nom"
+	if [ "$suivre" = non ]; then
+		ok 3 "$mac behind port $port of $ici, towards switch $nom ($ipv)"
+		exit 0
+	fi
+	# The address comes from a CDP frame, which anything on the network can
+	# send: the credential only leaves for a private address.
+	private_ipv4 "$ipv" || fail "$nom announces $ipv, not a private IPv4 address: not followed, carry on by hand"
 	[ "$n" -lt "$sauts" ] || fail "more than $sauts switches crossed: last port seen $ici $port"
 	echo "$port leads to switch $nom ($ipv): carrying on there"
 	hop "$ipv" || fail "$nom ($ipv) unreachable by SSH from $ici, or credential refused: carry on by hand on $nom"

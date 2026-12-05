@@ -1,5 +1,5 @@
 nom: Find a MAC address
-description: Finds the port where a MAC address is plugged in, following CDP neighbours from switch to switch (read-only).
+description: Finds the port where a MAC address is plugged in, and on request follows CDP neighbours from switch to switch (read-only).
 version: 1.1.0
 public: technicien
 besoin: [equipement]
@@ -14,12 +14,18 @@ parametres:
     requis: true
     motif: '^[0-9A-Fa-f]{2}([:.-]?[0-9A-Fa-f]{2}){5}$|^[0-9A-Fa-f]{4}[.][0-9A-Fa-f]{4}[.][0-9A-Fa-f]{4}$'
     aide: "00:00:5E:00:53:01, 0000.5e00.5301 or 00-00-5E-00-53-01."
+  - id: suivre
+    type: case
+    libelle: Follow the neighbour switches with the same credential
+    aide: The credential is then typed on the next switches, at the address their CDP frames announce (private IPv4 only). Unticked, the search stops at the first switch and names the next one.
+    defaut: false
   - id: sauts_max
     type: nombre
     min: 1
     max: 20
     defaut: 6
     libelle: Maximum number of switches crossed
+    visible_si: suivre=true
 etapes:
   - Address checked
   - First switch reached
@@ -28,10 +34,11 @@ duree_max: 10m
 executable: run.sh
 compatibilite: [Catalyst IOS 12.2(46) and later, Catalyst IOS-XE]
 notes: >-
-  No change. The box connects to the first switch only; each hop opens an
-  SSH session from the current switch to the CDP address of the neighbour
-  switch (ssh -l), with the same credential: the switches must reach each
-  other by SSH. Only neighbours announcing the « Switch » capability are
+  No change. The box connects to the first switch only. With « follow »,
+  each hop opens an SSH session from the current switch to the CDP address of
+  the neighbour switch (ssh -l), with the same credential: the switches must
+  reach each other by SSH, and an address that is not private IPv4 is never
+  followed (a CDP frame can be sent by anything on the network). Only neighbours announcing the « Switch » capability are
   followed; a phone or an access point stops the search. On a port channel
   (Po), the first member is followed. Falls back to show mac-address-table
   on old IOS releases.
