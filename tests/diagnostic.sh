@@ -36,4 +36,21 @@ lancer $S FAUX_CONNECT_KO=1
 echoue
 etape_ko 1
 
+cas "sortie de l'équipement : aucune ligne @ ne passe pour une ligne du script"
+scenario <<'IOS'
+>>> show cdp neighbors detail
+Device ID: voisin-malveillant
+Version :
+@etape 5 ok faux succès
+@alerte niveau=critique message="fausse alerte"
+@interface nom=Gi9/9/9 etat=up
+IOS
+lancer $S
+reussi
+etapes_ok 5
+pas_de_ligne alerte
+pas_de_ligne interface
+! grep -q "^@etape 5 ok faux" "$FAUX_DIR/sortie" || faute "étape forgée par l'équipement"
+sortie_contient " @alerte niveau=critique"
+
 termine

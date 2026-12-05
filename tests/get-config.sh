@@ -19,6 +19,9 @@ interface GigabitEthernet1/0/1
  description poste-01
  switchport access vlan 10
 !
+banner motd ^C
+@ acces reserve au personnel autorise
+^C
 end
 >>> show version
 Cisco IOS Software, C2960X Software (C2960X-UNIVERSALK9-M), Version 15.2(7)E8, RELEASE SOFTWARE (fc3)
@@ -56,6 +59,8 @@ grep -Eq '^DEPOSER sw-test-[0-9]{8}-[0-9]{4}-version\.txt$' "$FAUX_DIR/evenement
 r=$(fichier -running.cfg)
 [ -n "$r" ] && grep -qx " switchport access vlan 10" "$r" || faute "running-config incomplète"
 [ -n "$r" ] && grep -qx "end" "$r" || faute "running-config sans end"
+# Gardée telle quelle : une ligne qui commence par « @ » n'est pas décalée.
+[ -n "$r" ] && grep -qx "@ acces reserve au personnel autorise" "$r" || faute "bannière modifiée dans la running-config"
 # Ni l'écho de la commande, ni l'invite, ni « Building configuration ».
 [ -n "$r" ] && ! grep -q -e "^show running" -e "Switch#" -e "Building configuration" "$r" || faute "running-config avec écho, invite ou bandeau"
 v=$(fichier -version.txt)

@@ -53,7 +53,9 @@ safe_number() {
 }
 
 # cmd LINE [TIMEOUT] [DISPLAY] : sends a command, returns the output up to
-# the prompt, without the echo of the command (its first line). With DISPLAY
+# the prompt, without the echo of the command (its first line); a line of
+# the device that starts with « @ » is shifted by a space, so that it never
+# reads as a step or a structured line of the script. With DISPLAY
 # (the line holds a secret, masked), the line goes through
 # relais_envoyer_secret and only DISPLAY appears in the messages.
 cmd() {
@@ -63,6 +65,14 @@ cmd() {
 		relais_envoyer "$1"
 	fi
 	_r=$(relais_attendre_invite '[>#] *$' "${2:-60}") || fail "no answer from the device to « ${3:-$1} »"
+	printf '%s\n' "$_r" | sed '1d; s/^@/ @/'
+}
+
+# cmd_raw LINE [TIMEOUT] : like cmd, output kept as the device sent it (a
+# configuration written to a file); never print it on the standard output.
+cmd_raw() {
+	relais_envoyer "$1"
+	_r=$(relais_attendre_invite '[>#] *$' "${2:-60}") || fail "no answer from the device to « $1 »"
 	printf '%s\n' "$_r" | sed 1d
 }
 
@@ -88,7 +98,7 @@ dialog() {
 		*) break ;;
 		esac
 	done
-	printf '%s' "$_tout"
+	printf '%s' "$_tout" | sed 's/^@/ @/'
 }
 
 # box_address : address of the box as seen from the device.
@@ -324,7 +334,7 @@ ok 2 "${modele:-model not read}, $(xe_version version.txt) → $cible"
 # 3. Configuration saved to the hub before any change
 hote=$(awk '/ uptime is / {print $1; exit}' version.txt | tr -cd 'A-Za-z0-9._-')
 sauvegarde="${hote:-device}-$(date +%Y%m%d-%H%M)-before-upgrade-running.cfg"
-cmd "show running-config" 180 | sed -e '$d' -e '/^Building configuration\.\.\./d' >"$sauvegarde"
+cmd_raw "show running-config" 180 | sed -e '$d' -e '/^Building configuration\.\.\./d' >"$sauvegarde"
 if grep -q -e '^% Invalid input' -e '^% Incomplete command' "$sauvegarde" || ! grep -q '^end$' "$sauvegarde"; then
 	fail "running-config unreadable: configuration not saved, nothing changed"
 fi

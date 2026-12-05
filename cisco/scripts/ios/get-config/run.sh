@@ -15,7 +15,9 @@ ok() { echo "@etape $1 ok ${2:-}" >&3; current=$(($1 + 1)); }
 fail() { echo "@etape $current ko $*" >&3; echo "$*" >&2; exit 1; }
 
 # cmd LINE [TIMEOUT] [DISPLAY] : sends a command, returns the output up to
-# the prompt, without the echo of the command (its first line). With DISPLAY
+# the prompt, without the echo of the command (its first line); a line of
+# the device that starts with « @ » is shifted by a space, so that it never
+# reads as a step or a structured line of the script. With DISPLAY
 # (the line holds a secret, masked), the line goes through
 # relais_envoyer_secret and only DISPLAY appears in the messages.
 cmd() {
@@ -25,6 +27,14 @@ cmd() {
 		relais_envoyer "$1"
 	fi
 	_r=$(relais_attendre_invite '[>#] *$' "${2:-60}") || fail "no answer from the device to « ${3:-$1} »"
+	printf '%s\n' "$_r" | sed '1d; s/^@/ @/'
+}
+
+# cmd_raw LINE [TIMEOUT] : like cmd, output kept as the device sent it (a
+# configuration written to a file); never print it on the standard output.
+cmd_raw() {
+	relais_envoyer "$1"
+	_r=$(relais_attendre_invite '[>#] *$' "${2:-60}") || fail "no answer from the device to « $1 »"
 	printf '%s\n' "$_r" | sed 1d
 }
 
@@ -32,7 +42,7 @@ cmd() {
 # prompt (last line) nor the « Building configuration... » banner; fails if
 # the device refuses the command.
 capture() {
-	_c=$(cmd "$1" 180)
+	_c=$(cmd_raw "$1" 180)
 	printf '%s\n' "$_c" | sed -e '$d' -e '/^Building configuration\.\.\./d' >"$2"
 	if grep -q -e '^% Invalid input' -e '^% Incomplete command' -e '^% Ambiguous command' "$2"; then
 		fail "$1 refused by the device (privileged mode needed: check the enable secret of the credential)"

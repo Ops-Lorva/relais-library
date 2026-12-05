@@ -17,7 +17,9 @@ fail() { echo "@etape $current ko $*" >&3; echo "$*" >&2; exit 1; }
 is_true() { case ${1:-} in true | 1 | oui | yes | on) return 0 ;; *) return 1 ;; esac; }
 
 # cmd LINE [TIMEOUT] [DISPLAY] : sends a command, returns the output up to
-# the prompt, without the echo of the command (its first line). With DISPLAY
+# the prompt, without the echo of the command (its first line); a line of
+# the device that starts with « @ » is shifted by a space, so that it never
+# reads as a step or a structured line of the script. With DISPLAY
 # (the line holds a secret, masked), the line goes through
 # relais_envoyer_secret and only DISPLAY appears in the messages.
 cmd() {
@@ -27,13 +29,21 @@ cmd() {
 		relais_envoyer "$1"
 	fi
 	_r=$(relais_attendre_invite '[>#] *$' "${2:-60}") || fail "no answer from the device to « ${3:-$1} »"
+	printf '%s\n' "$_r" | sed '1d; s/^@/ @/'
+}
+
+# cmd_raw LINE [TIMEOUT] : like cmd, output kept as the device sent it (a
+# configuration written to a file); never print it on the standard output.
+cmd_raw() {
+	relais_envoyer "$1"
+	_r=$(relais_attendre_invite '[>#] *$' "${2:-60}") || fail "no answer from the device to « $1 »"
 	printf '%s\n' "$_r" | sed 1d
 }
 
 # read_out COMMAND FILE : output of COMMAND in FILE, without the prompt
 # (last line); returns 1 if the platform does not know the command.
 read_out() {
-	_c=$(cmd "$1" 120)
+	_c=$(cmd_raw "$1" 120)
 	printf '%s\n' "$_c" | sed '$d' >"$2"
 	! grep -q -e '^% Invalid input' -e '^% Incomplete command' "$2"
 }

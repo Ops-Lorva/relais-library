@@ -46,7 +46,9 @@ safe_number() {
 }
 
 # cmd LINE [TIMEOUT] [DISPLAY] : sends a command, returns the output up to
-# the prompt, without the echo of the command (its first line). With DISPLAY
+# the prompt, without the echo of the command (its first line); a line of
+# the device that starts with « @ » is shifted by a space, so that it never
+# reads as a step or a structured line of the script. With DISPLAY
 # (the line holds a secret, masked), the line goes through
 # relais_envoyer_secret and only DISPLAY appears in the messages.
 cmd() {
@@ -56,7 +58,7 @@ cmd() {
 		relais_envoyer "$1"
 	fi
 	_r=$(relais_attendre_invite '[>#] *$' "${2:-60}") || fail "no answer from the device to « ${3:-$1} »"
-	printf '%s\n' "$_r" | sed 1d
+	printf '%s\n' "$_r" | sed '1d; s/^@/ @/'
 }
 
 # conf LINE : configuration line; refused → failure.
@@ -98,7 +100,7 @@ dialog() {
 		*) break ;;
 		esac
 	done
-	printf '%s' "$_tout"
+	printf '%s' "$_tout" | sed 's/^@/ @/'
 }
 
 # installer COMMAND ANSWER : install command, answers ANSWER (y or n) to
