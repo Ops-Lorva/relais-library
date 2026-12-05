@@ -8,7 +8,7 @@ Un hub Relais lee este repositorio como una *fuente*. Cada script y cada configu
 
 Los scripts están escritos para técnicos de redes en campo: enviar una configuración o una imagen de sistema, hacer copias de seguridad, diagnosticar, configurar puertos y VLAN, recuperar una contraseña perdida, inventariar una red. Primero Cisco IOS e IOS-XE.
 
-> La ejecución de scripts desde el hub llega con el hito 3 de Relais. Hasta entonces, los scripts se catalogan aquí y se prueban con una biblioteca de ayuda simulada.
+> Escrito para Relais 1.0 y posteriores. Un hub hace las comprobaciones de `relais-hub check-library` al leer la fuente.
 
 ## Organización
 
@@ -20,7 +20,7 @@ relais-library.yaml                        cabecera del catálogo (formato, nomb
 <fabricante>/configs/<familia>/<nombre>/   una configuración tipo: fichier.yaml + el archivo
 network/scripts/<slug>/                    scripts independientes del fabricante (en la caja)
 tests/                                     una prueba por script, biblioteca de ayuda simulada
-tools/verifier.py                          validador del catálogo (hasta relais-hub check-library)
+tools/verifier.py                          reglas de la casa (complementa relais-hub check-library)
 docs/scripts.md                            cómo escribir un script para este catálogo (en inglés)
 ```
 
@@ -38,22 +38,22 @@ El repositorio no incluye ninguna imagen de sistema (por licencias): cada uno ap
 | `cisco/scripts/ios` | `push-ios` | Envía una imagen IOS: espacio libre, copia, `verify /md5`, `boot system` (la imagen anterior queda de respaldo), guardado, reinicio a petición |
 | `cisco/scripts/ios` | `ios-upgrade` | Actualización IOS asistida lanzada por el cliente desde una operación preparada: cada salvaguarda se vuelve a comprobar, la configuración va al hub primero, versión comprobada al volver, alerta si el equipo no vuelve |
 | `cisco/scripts/ios` | `replace-config` | Reemplaza toda la running-config (`configure replace` con reversión automática) |
-| `cisco/scripts/ios` | `backup-config` | Copia de seguridad de la running-config y la startup-config en la caja |
-| `cisco/scripts/ios` | `get-config` | Recupera la running-config, la startup-config y `show version`, enviadas al hub como archivos; las configuraciones entran en el historial del equipo (rol `sauvegarde-config`) |
+| `cisco/scripts/ios` | `backup-config` | Hace que el equipo copie su running-config y su startup-config a la caja por TFTP; el hub las guarda en las configuraciones del sitio |
+| `cisco/scripts/ios` | `get-config` | Recupera la running-config, la startup-config y `show version` por la sesión, enviadas al hub como archivos; las configuraciones se guardan en las configuraciones del sitio (rol `sauvegarde-config`, panel « Guardar la configuración ») |
 | `cisco/scripts/ios` | `diagnostic` | Informe de estado en solo lectura |
-| `cisco/scripts/ios` | `inventory` | Inventario legible: software, números de serie y módulos, vecinos CDP/LLDP, interfaces, en un informe Markdown enviado al hub; describe el equipo al hub (rol `inventaire`) |
+| `cisco/scripts/ios` | `inventory` | Inventario legible: software, números de serie y módulos, vecinos CDP/LLDP, interfaces, en un informe Markdown enviado al hub; da las interfaces y las VLAN a los formularios (rol `inventaire`, botón « Leer ») |
 | `cisco/scripts/ios` | `base-config` | Nombre, dominio, usuario local, enable secret, banner, NTP, SSH v2, VTY |
 | `cisco/scripts/ios` | `vlan-trunk` | Crea una VLAN y la añade a los trunks 802.1Q |
 | `cisco/scripts/ios` | `access-ports` | Puertos de acceso: VLAN de datos y de voz, PortFast, BPDU Guard |
 | `cisco/scripts/ios` | `port-security` | Seguridad de puerto: configuración, estado, recuperación |
 | `cisco/scripts/ios` | `errdisable` | Puertos en err-disabled: causa, recuperación, recuperación automática |
-| `cisco/scripts/ios` | `find-mac` | Encuentra el puerto de una dirección MAC siguiendo CDP de switch en switch |
+| `cisco/scripts/ios` | `find-mac` | Encuentra el puerto de una dirección MAC; a petición, sigue CDP de switch en switch (solo direcciones privadas) |
 | `cisco/scripts/ios` | `cable-test` | Prueba de cable TDR, explicada par por par |
 | `cisco/scripts/ios` | `poe-restart` | Corta y restablece el PoE de puertos |
 | `cisco/scripts/ios` | `cdp-descriptions` | Descripciones de interfaces a partir de los vecinos CDP y LLDP |
 | `cisco/scripts/ios` | `monitoring` | SNMPv3, syslog, zona horaria, NTP |
 | `cisco/scripts/ios` | `dhcp-snooping` | DHCP snooping con puertos de confianza |
-| `cisco/scripts/ios` | `flash-cleanup` | Borra las imágenes inactivas de la flash |
+| `cisco/scripts/ios` | `flash-cleanup` | Lista las imágenes inactivas de la flash y borra las indicadas tras confirmación |
 | `cisco/scripts/ios` | `password-recovery` | Recuperación de contraseña por ROMMON (consola) |
 | `cisco/scripts/ios` | `factory-reset` | Restablecimiento de fábrica (consola) |
 | `cisco/scripts/iosxe` | `push-ios-install` | Actualiza toda una pila en modo INSTALL, con la versión comprobada en cada miembro |
@@ -74,17 +74,19 @@ Cada `relais.yaml` incluye `compatibilite` y `notes`. Léalos: algunos comandos 
 El contrato completo está en [docs/scripts.md](docs/scripts.md). En resumen:
 
 - los parámetros llegan como variables de entorno `RELAIS_PARAM_<ID>` (ID en mayúsculas). Un parámetro `fichier` da el nombre servido por la caja, más `RELAIS_PARAM_<ID>_MD5` y `RELAIS_PARAM_<ID>_TAILLE` (bytes). La caja sirve el archivo por TFTP (puerto 69) y HTTP (puerto 8069);
-- un parámetro de credencial da `RELAIS_<ID>_USER`, `_PASS` y `_ENABLE`, que usa la biblioteca de ayuda;
-- `RELAIS_CONNEXION` vale `console:<n>` o `ssh:<dirección>`;
-- la biblioteca de ayuda en shell se carga desde `RELAIS_AIDE`: `relais_connect`, `relais_envoyer`, `relais_envoyer_secret`, `relais_attendre_invite`, `relais_console_login`, `relais_break`, `relais_ip_vers`;
+- un parámetro de credencial da `RELAIS_<ID>_USER`, `_PASS` y `_ENABLE`, que usa la biblioteca de ayuda; las credenciales pertenecen al sitio y nunca aparecen en una línea de comandos ni en la salida;
+- `RELAIS_CONNEXION` vale `console:<n>`, `ssh:<dirección>` o `telnet:<dirección>`; los valores de una elección múltiple van separados por un espacio;
+- la biblioteca de ayuda en shell se carga desde `RELAIS_AIDE`: `relais_connect`, `relais_envoyer`, `relais_envoyer_secret`, `relais_attendre_invite`, `relais_console_login`, `relais_break`, `relais_ip_vers`, `relais_deposer`, `relais_fin`;
+- la caja solo acepta una subida TFTP durante una ejecución, desde la dirección del equipo anunciada con `relais_ip_vers`;
 - el progreso se escribe en líneas `@etape N ok|ko mensaje`. El código 0 indica éxito; si no, la última línea explica el motivo;
-- nada destructivo sin un parámetro de confirmación explícito, y cada parámetro de texto libre se valida con una lista blanca antes de llegar al equipo.
+- nada destructivo sin un parámetro de confirmación explícito, ningún equipo queda en ROMMON, y cada parámetro de texto libre se valida con una lista blanca antes de llegar al equipo.
 
 ## Pruebas
 
 ```sh
 sh tests/lancer.sh               # validador y todas las pruebas
 sh tests/lancer.sh push-ios      # un solo script, por su slug
+RELAIS_AIDE=reelle sh tests/lancer.sh   # las mismas pruebas con la relais.sh real (RELAIS_DEPOT=<repositorio de Relais>)
 ```
 
 Se necesitan `sh`, `awk` y Python 3 con PyYAML (para el validador). Cada caso de prueba escribe en una carpeta temporal nueva, bajo `$TMPDIR`.
