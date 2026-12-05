@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Validateur provisoire du catalogue relais-library.
+"""Validateur du catalogue relais-library.
 
-En attendant `relais-hub check-library <dossier>`, vérifie :
+Complète `relais-hub check-library <dossier>` (format et listes fermées du
+moteur) par les règles de la maison ; vérifie :
 - relais-library.yaml (format: 1, nom, description) ;
 - chaque **/relais.yaml (hors tests/ et tools/) : mêmes règles que scripts.LireManifeste
   (Relais, jalon 1), plus version, description et étapes obligatoires,
@@ -16,6 +17,8 @@ En attendant `relais-hub check-library <dossier>`, vérifie :
   rôle ; inventaire-stockage déclare le paramètre supprimer ;
   sauvegarde-config dépose avec relais_deposer --type ; l'identifiant d'un
   script à rôle n'est pas obligatoire (les relectures du hub partent sans) ;
+- aucune ligne @equipement, @voisin, @stockage ni @fichier (ignorées par
+  Relais depuis la 0.7) ;
 - chaque étape déclarée est annoncée (`@etape N` ou `ok N`) ;
 - `source: script` → l'exécutable répond à --lister ;
 - chaque script a son test tests/<slug>.sh ;
@@ -158,6 +161,11 @@ def verifier_manifeste(racine, dossier, fautes):
             fautes.append(f"paramètre {pid} : requis, mais les relectures du hub partent sans identifiant (roles)")
     if not code:
         return
+    # Relais 0.7 a retiré l'inventaire des équipements : ces lignes sont
+    # reçues et ignorées (docs/en/scripts.md de Relais).
+    for t in ("equipement", "voisin", "stockage", "fichier"):
+        if re.search(rf"^[^#\n]*[\"'(]@{t}\b", code, re.M):
+            fautes.append(f"ligne @{t} : ignorée par Relais depuis la 0.7, ne plus l'écrire")
     if "sauvegarde-config" in roles and not re.search(r"^[^#\n]*\brelais_deposer --type (running|startup)\b", code, re.M):
         fautes.append("roles : sauvegarde-config dépose avec relais_deposer --type running|startup")
     # depose: true ⇔ le script dépose (relais_deposer) : le formulaire

@@ -290,6 +290,28 @@ echo 's=$(safe_text supprimer "${RELAIS_PARAM_SUPPRIMER:-}" 99 phrase)' >>"$C/ci
 verifier
 reussi
 
+cas "ligne @equipement, ignorée par Relais depuis la 0.7"
+catalogue
+echo 'echo "@equipement serie=X"' >>"$C/cisco/scripts/ios/exemple/run.sh"
+verifier
+echoue
+sortie_contient "@equipement"
+
+cas "lignes @voisin, @stockage, @fichier : refusées"
+catalogue
+printf '%s\n' 'echo "@voisin nom=x"' 'echo "@stockage fs=flash:"' "printf '@fichier nom=%s\\n' x" >>"$C/cisco/scripts/ios/exemple/run.sh"
+verifier
+echoue
+sortie_contient "@voisin"
+sortie_contient "@stockage"
+sortie_contient "@fichier"
+
+cas "@interface et @vlan : acceptées"
+catalogue
+printf '%s\n' 'echo "@interface nom=Gi1/0/1"' 'echo "@vlan id=10"' >>"$C/cisco/scripts/ios/exemple/run.sh"
+verifier
+reussi
+
 cas "sauvegarde-config sans dépôt typé"
 catalogue
 printf 'depose: true\nroles: [sauvegarde-config]\nfamilles: [cisco-ios]\n' >>"$C/cisco/scripts/ios/exemple/relais.yaml"
