@@ -104,29 +104,40 @@ dialog() {
 	printf '%s' "$_tout" | sed 's/^@/ @/'
 }
 
-# box_address : address of the box as seen from the device.
+# box_address : address of the box as seen from the device (given, or found
+# by relais_ip_vers). Every address of the device is announced with
+# relais_ip_vers, even when the box address is given: the box only accepts a
+# TFTP upload during the run, and from an announced address (on the console,
+# without one, a single upload within 5 minutes).
 box_address() {
 	_ip=$(safe_text "box address" "${RELAIS_PARAM_IP_BOITIER:-}" 15 ip)
-	if [ -n "$_ip" ]; then
-		echo "$_ip"
-		return
-	fi
 	case $RELAIS_CONNEXION in
 	console:*)
-		_ip=$(cmd "show ip interface brief" |
-			awk '$2 ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/ && $5 == "up" && $6 == "up" {print $2; exit}')
-		[ -n "$_ip" ] || fail "no active IP address on the device: TFTP/HTTP copy from the box impossible"
-		relais_ip_vers "$_ip"
+		_eq=$(cmd "show ip interface brief" |
+			awk '$2 ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/ && $5 == "up" && $6 == "up" {print $2}' | head -n 8)
+		if [ -z "$_eq" ]; then
+			[ -n "$_ip" ] || fail "no active IP address on the device: TFTP/HTTP copy from the box impossible"
+			echo "$_ip"
+			return
+		fi
 		;;
-	*) relais_ip_vers "${RELAIS_CONNEXION#*:}" ;;
+	*) _eq=${RELAIS_CONNEXION#*:} ;;
 	esac
+	_vu=
+	for _a in $_eq; do
+		_b=$(relais_ip_vers "$_a") || continue
+		[ -n "$_vu" ] || _vu=$_b
+	done
+	[ -n "$_ip$_vu" ] || fail "no route from the box to the device: TFTP/HTTP copy from the box impossible"
+	echo "${_ip:-$_vu}"
 }
 
 # 1. Device
 relais_connect acces || fail "cannot connect to the device ($RELAIS_CONNEXION)"
 cmd "terminal length 0" >/dev/null
 ip=$(box_address)
-hote=$(cmd "show running-config | include ^hostname" | awk '$1 == "hostname" {print $2; exit}')
+hote=$(cmd "show running-config | include ^hostname" | awk '$1 == "hostname" {print $2; exit}' |
+	tr -cd 'A-Za-z0-9._-' | sed 's/^[.-]*//' | cut -c1-63)
 hote=${hote:-equipement}
 date=$(date +%Y%m%d-%H%M)
 ok 1 "$hote"

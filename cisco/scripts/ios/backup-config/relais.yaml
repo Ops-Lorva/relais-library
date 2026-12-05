@@ -1,5 +1,5 @@
 nom: Configuration backup
-description: Copies the running-config and the startup-config to the box (TFTP), as <hostname>-<date>-running.cfg and -startup.cfg.
+description: Has the device copy its running-config and startup-config to the box over TFTP; the hub files them in the site's Configurations folder.
 version: 1.0.1
 public: client
 besoin: [equipement]
@@ -20,5 +20,8 @@ duree_max: 5m
 executable: run.sh
 compatibilite: [IOS 12.2 and later, IOS-XE]
 notes: >-
-  The files land in the TFTP drop folder of the box. On the console, the
-  device needs an active IP address to reach the box.
+  The box only accepts these uploads during the run, from the addresses of the
+  device the script announces (SSH or telnet address, or every active
+  interface read on the console). On the console, the device needs an active
+  IP address to reach the box. Without a network path, use get-config, which
+  reads the configuration through the session.
