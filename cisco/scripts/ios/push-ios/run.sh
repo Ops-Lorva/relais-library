@@ -238,6 +238,11 @@ fi
 conf "end"
 sortie=$(cmd "write memory" 120)
 case $sortie in *"[OK]"*) ;; *) fail "write memory not confirmed: check boot system before any reload" ;; esac
+# The boot system read again must start with the new image: otherwise the
+# reload would boot something else (or nothing, then ROMMON).
+_b=$(cmd "show running-config | include ^boot system" |
+	awk '$1 == "boot" && $2 == "system" {split($3, a, ";"); print a[1]; exit}')
+[ "$_b" = "$fs$image" ] || fail "boot system read again does not start with $fs$image (${_b:-none}): no reload, check boot system"
 ok 6 "boot on $fs$image, fallback $actuelle"
 
 # 7. Reload

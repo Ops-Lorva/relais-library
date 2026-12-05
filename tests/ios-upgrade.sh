@@ -57,7 +57,8 @@ System serial number            : FOC1234X567
 IOS
 }
 
-# config : redondance absente, running-config, boot system, write memory.
+# config [APRES] : redondance absente, running-config, boot system, write
+# memory, boot system relu.
 config() {
 	scenario <<'IOS'
 >>> show redundancy states
@@ -82,6 +83,15 @@ BOOT path-list      : flash:/c2960x-universalk9-mz.152-7.E8.bin
 Building configuration...
 [OK]
 IOS
+	# Relue après write memory : la nouvelle image en tête (APRES=non : la
+	# ligne n'a pas changé).
+	if [ "${1:-oui}" = oui ]; then
+		echo '>>> show running-config \| include \^boot system' | scenario
+		echo "$BOOT" | scenario
+	else
+		echo '>>> show running-config \| include \^boot system' | scenario
+		echo "boot system flash:/$ANCIENNE" | scenario
+	fi
 }
 
 # flash LIBRE [NEUVE] : dir flash: avec LIBRE octets libres (et la nouvelle
@@ -184,6 +194,19 @@ apres
 lancer $S $P
 reussi
 avant "boot system flash:$NEUVE" "boot system flash:/$ANCIENNE"
+
+cas "boot-non-pris : boot system relu sans la nouvelle image, pas de reload"
+version_e8
+config non
+flash 60145664
+copie_ok
+verify_ok
+reload_ok
+lancer $S $P
+echoue
+etape_ko 6
+pas_envoye "reload"
+derniere_ligne "boot system"
 
 cas "modele-hors-liste : refus, rien fait"
 complet

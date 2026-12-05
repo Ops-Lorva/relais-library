@@ -50,6 +50,13 @@ Destination filename [sw-test-avant-ios.cfg]?
 Building configuration...
 [OK]
 IOS
+	# boot system relu après write memory (BOOT_PRIS=non : inchangé).
+	echo '>>> show running-config \| include \^boot system' | scenario
+	if [ "${BOOT_PRIS:-oui}" = oui ]; then
+		echo "boot system flash:c2960x-universalk9-mz.152-7.E9.bin;flash:/c2960x-universalk9-mz.152-7.E8.bin" | scenario
+	else
+		echo "boot system flash:/c2960x-universalk9-mz.152-7.E8.bin" | scenario
+	fi
 }
 
 # flash LIBRE : dir flash: avec LIBRE octets libres.
@@ -105,6 +112,17 @@ envoye_motif "^copy running-config tftp://192\.0\.2\.10/sw-test-[0-9]{8}-[0-9]{4
 avant "end" "write memory"
 pas_envoye "reload"
 sortie_contient "by hand"
+
+cas "boot system non pris : échec avant tout redémarrage"
+BOOT_PRIS=non switch2960
+flash 60145664
+copie_ok
+verify_ok
+lancer $S $P RELAIS_PARAM_RECHARGER=true
+echoue
+etape_ko 6
+pas_envoye "reload"
+derniere_ligne "boot system"
 
 cas "place insuffisante"
 switch2960
@@ -230,6 +248,9 @@ Verified (bootflash:isr4300-universalk9.17.09.05a.SPA.bin) = 5b3c9e2a7d41f08e6c1
 >>> write memory
 Building configuration...
 [OK]
+>>> show running-config \| include \^boot system
+boot system bootflash:isr4300-universalk9.17.09.05a.SPA.bin
+boot system bootflash:isr4300-universalk9.16.09.05.SPA.bin
 >>> reload
 Proceed with reload? [confirm]
 @invite
