@@ -134,15 +134,7 @@ bloques() {
 		{ for (i = 2; i <= NF; i++) if ($i == "err-disabled") { print $1, $(i + 1); break } }'
 }
 
-if [ "${1:-}" = "--lister" ]; then
-	[ "${2:-}" = ports ] || fail "unknown list: ${2:-}"
-	relais_connect acces || fail "cannot connect to the device ($RELAIS_CONNEXION)"
-	cmd "terminal length 0" >/dev/null
-	bloques | while read -r p c; do
-		printf '{"valeur":"%s","libelle":"%s — %s"}\n' "$p" "$p" "$c"
-	done
-	exit 0
-fi
+[ "${1:-}" != "--lister" ] || fail "no list: the ports come from the interfaces read on the device"
 
 action=${RELAIS_PARAM_ACTION:-etat}
 intervalle=$(safe_number interval "${RELAIS_PARAM_INTERVALLE:-300}" 30 86400)

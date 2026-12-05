@@ -24,18 +24,25 @@ Directory of flash:/
 IOS
 }
 
-cas "liste : seules les images inactives"
+cas "sans nom : seules les images inactives sont listées, rien n'est supprimé"
 flash
-lister $S fichiers
+lancer $S RELAIS_PARAM_CONFIRMER=true
 reussi
-grep -q '"valeur":"c2960x-universalk9-mz.152-4.E10.bin"' "$FAUX_DIR/sortie" || faute "E10 absent"
-grep -q '"valeur":"c2960x-universalk9-mz.152-2.E6"' "$FAUX_DIR/sortie" || faute "dossier E6 absent"
-! grep -q -e 'E9.bin"' -e 'E8.bin"' -e config.text -e vlan.dat "$FAUX_DIR/sortie" || faute "fichier protégé proposé"
-[ "$(wc -l <"$FAUX_DIR/sortie")" -eq 2 ] || faute "2 lignes attendues"
+pas_envoye_motif "^delete"
+grep -q '^candidate: c2960x-universalk9-mz.152-4.E10.bin ' "$FAUX_DIR/sortie" || faute "E10 absent"
+grep -q '^candidate: c2960x-universalk9-mz.152-2.E6 ' "$FAUX_DIR/sortie" || faute "dossier E6 absent"
+! grep '^candidate:' "$FAUX_DIR/sortie" | grep -q -e 'E9.bin' -e 'E8.bin' -e config.text -e vlan.dat || faute "fichier protégé proposé"
+[ "$(grep -c '^candidate:' "$FAUX_DIR/sortie")" -eq 2 ] || faute "2 candidates attendues"
+
+cas "--lister n'existe plus (Relais le lance sans connexion)"
+! grep -q 'source: script' "$RACINE/$S/relais.yaml" || faute "source: script encore là"
+lister $S fichiers
+echoue
+[ ! -s "$FAUX_DIR/journal" ] || faute "équipement joint par --lister"
 
 cas "suppression confirmée"
 flash
-lancer $S "RELAIS_PARAM_FICHIERS=c2960x-universalk9-mz.152-4.E10.bin,c2960x-universalk9-mz.152-2.E6" RELAIS_PARAM_CONFIRMER=true
+lancer $S "RELAIS_PARAM_FICHIERS=c2960x-universalk9-mz.152-4.E10.bin c2960x-universalk9-mz.152-2.E6" RELAIS_PARAM_CONFIRMER=true
 reussi
 etapes_ok 3
 envoye "delete /force flash:c2960x-universalk9-mz.152-4.E10.bin"

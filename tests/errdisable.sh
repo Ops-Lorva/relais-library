@@ -11,12 +11,14 @@ Gi1/0/7                      err-disabled psecure-violation
 IOS
 }
 
-cas "lister les ports en err-disabled"
-errdis
+cas "ports proposés depuis les interfaces lues, jamais par --lister"
+# Relais lance --lister sans connexion ni identifiant : la liste ne peut
+# pas venir de l'équipement.
+grep -A3 'id: ports' "$RACINE/$S/relais.yaml" | grep -q 'source: interfaces' || faute "ports sans source: interfaces"
+! grep -q -e 'source: script' "$RACINE/$S/relais.yaml" || faute "source: script encore là"
 lister $S ports
-reussi
-grep -qx '{"valeur":"Gi1/0/3","libelle":"Gi1/0/3 — bpduguard"}' "$FAUX_DIR/sortie" || faute "Gi1/0/3 absent de la liste"
-grep -qx '{"valeur":"Gi1/0/7","libelle":"Gi1/0/7 — psecure-violation"}' "$FAUX_DIR/sortie" || faute "Gi1/0/7 absent de la liste"
+echoue
+[ ! -s "$FAUX_DIR/journal" ] || faute "équipement joint par --lister"
 
 cas "état"
 errdis

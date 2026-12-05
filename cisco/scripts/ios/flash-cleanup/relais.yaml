@@ -1,5 +1,5 @@
 nom: Flash cleanup
-description: Lists the inactive images in flash (the running image and the boot system ones are protected) and deletes the chosen ones, after confirmation.
+description: Lists the inactive images in flash (the running image and the boot system ones are protected) and deletes the named ones, after confirmation.
 version: 1.0.1
 public: technicien
 besoin: [equipement]
@@ -9,11 +9,10 @@ parametres:
     libelle: Device credential
     requis: true
   - id: fichiers
-    type: choix
-    source: script
-    multiple: true
+    type: texte
     libelle: Images to delete
-    requis: true
+    aide: Names separated by a space, as listed by a run without names (which deletes nothing).
+    motif: '^([A-Za-z0-9_][A-Za-z0-9._-]*( [A-Za-z0-9_][A-Za-z0-9._-]*)*)?$'
   - id: confirmer
     type: case
     libelle: I confirm the deletion (otherwise, preview only)

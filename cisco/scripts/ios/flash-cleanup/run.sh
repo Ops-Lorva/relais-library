@@ -1,6 +1,6 @@
 #!/bin/sh
 # Flash cleanup (Cisco IOS / IOS-XE in BUNDLE mode): inactive images, deleted
-# on confirmation. « run.sh --lister fichiers » lists the candidates.
+# on confirmation. Without names, lists the candidates and deletes nothing.
 set -eu
 LC_ALL=C
 export LC_ALL
@@ -138,18 +138,10 @@ inactifs() {
 		}'
 }
 
-if [ "${1:-}" = "--lister" ]; then
-	[ "${2:-}" = fichiers ] || fail "unknown list: ${2:-}"
-	relais_connect acces || fail "cannot connect to the device ($RELAIS_CONNEXION)"
-	cmd "terminal length 0" >/dev/null
-	inactifs | while read -r t f o; do
-		printf '{"valeur":"%s","libelle":"%s (%s bytes)"}\n' "$f" "$f" "$o"
-	done
-	exit 0
-fi
+[ "${1:-}" != "--lister" ] || fail "no list: run without names to see the candidates"
 
-choisis=$(ports "${RELAIS_PARAM_FICHIERS:-}")
-[ -n "$choisis" ] || fail "no file chosen"
+fichiers=$(safe_text "images to delete" "${RELAIS_PARAM_FICHIERS:-}" 512 phrase)
+choisis=$(ports "$fichiers")
 
 # 1
 relais_connect acces || fail "cannot connect to the device ($RELAIS_CONNEXION)"
@@ -165,6 +157,13 @@ for f in $choisis; do
 		fail "$f: protected file or not in the list of inactive images, nothing deleted"
 done
 ok 2 "$(printf '%s\n' "$liste" | grep -c . || true) inactive image(s) in $fs"
+
+# 3. Without names: the candidates, nothing deleted
+if [ -z "$choisis" ]; then
+	printf '%s\n' "$liste" | awk 'NF == 3 {print "candidate: " $2 " (" $3 " bytes)"}'
+	ok 3 "nothing named, nothing deleted: run again with the names to delete"
+	exit 0
+fi
 
 # 3
 if ! is_true "${RELAIS_PARAM_CONFIRMER:-}"; then

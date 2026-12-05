@@ -15,9 +15,10 @@ parametres:
     libelle: Action
   - id: ports
     type: choix
-    source: script
+    source: interfaces
     multiple: true
     libelle: Ports to bring back into service
+    aide: Run « Read » first, or type the port names; only err-disabled ports are brought back.
     visible_si: action=reactiver
   - id: causes
     type: choix
