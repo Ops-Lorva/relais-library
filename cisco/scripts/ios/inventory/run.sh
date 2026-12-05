@@ -1,10 +1,11 @@
 #!/bin/sh
 # Inventory (Cisco IOS / IOS-XE): software, hardware, neighbours and
 # interfaces summarised in a Markdown report, sent to the hub
-# (relais_deposer) when asked, and described to the hub by structured lines
-# (@equipement, @interface, @vlan, @voisin). Read-only. Role inventaire:
-# also launched by the hub, without a credential nor parameters (no report
-# then), on a console that asks for no login.
+# (relais_deposer) when asked; the interfaces and VLANs also go out as
+# structured lines (@interface, @vlan) for the forms of the hub. Read-only.
+# Role inventaire: launched by the « Read » button of the forms, without a
+# credential nor parameters (no report then), on a console or telnet line
+# that asks for no login.
 set -eu
 LC_ALL=C
 export LC_ALL
@@ -88,50 +89,6 @@ connect_device() {
 	esac
 }
 
-# device_line FILE : the @equipement line (structured line read by the hub)
-# from the show version in FILE: serial number, host name, model, version,
-# platform (prefix of the running image: c2960x, cat9k_iosxe), ROMMON,
-# address (SSH or telnet) and mode (install: packages.conf).
-device_line() {
-	case $RELAIS_CONNEXION in
-	ssh:* | telnet:*) _a=${RELAIS_CONNEXION#*:} ;;
-	*) _a= ;;
-	esac
-	awk -v adresse="$_a" '
-		function q(v) { gsub(/\\/, "\\\\", v); gsub(/"/, "\\\"", v); return "\"" v "\"" }
-		function champ(k, v) { if (v != "") l = l " " k "=" q(v) }
-		/ uptime is / && nom == "" { nom = $1 }
-		/^Cisco IOS XE Software, Version / && version == "" { version = $NF }
-		/^Cisco IOS Software/ {
-			if (version == "" && match($0, /Version [^ ,]+/)) version = substr($0, RSTART + 8, RLENGTH - 8)
-			if (match($0, /\([A-Z0-9_]+\), Version/)) logiciel = tolower(substr($0, RSTART + 1, RLENGTH - 11))
-		}
-		/^Model [Nn]umber *:/ { m = $0; sub(/^[^:]*: */, "", m); modele = m }
-		/^[Cc]isco [^ ]+ .*([Pp]rocessor|bytes of memory)/ && proc == "" { proc = $2 }
-		/^System [Ss]erial [Nn]umber *:/ { s = $0; sub(/^[^:]*: */, "", s); serie = s }
-		/^Processor board ID / && carte == "" { carte = $4 }
-		/^System image file is "/ { i = $0; sub(/^[^"]*"/, "", i); sub(/".*/, "", i); image = i }
-		/^Installation mode is INSTALL/ || /[ \t]INSTALL[ \t]*$/ { install = 1 }
-		/^BOOTLDR:/ && match($0, /Version [^ ,]+/) { rommon = substr($0, RSTART + 8, RLENGTH - 8) }
-		/^ROM: / && rom == "" && match($0, /[0-9]+\.[0-9]+[0-9A-Za-z.()]*/) { rom = substr($0, RSTART, RLENGTH) }
-		END {
-			if (image ~ /packages\.conf$/) install = 1
-			base = image; sub(/.*[:\/]/, "", base); sub(/[-.].*/, "", base)
-			plateforme = install ? logiciel : tolower(base)
-			mode = image == "" && !install ? "" : (install ? "install" : "bundle")
-			l = "@equipement"
-			champ("serie", serie != "" ? serie : carte)
-			champ("nom", nom)
-			champ("modele", modele != "" ? modele : proc)
-			champ("version", version)
-			champ("plateforme", plateforme)
-			champ("rommon", rommon != "" ? rommon : rom)
-			champ("adresse", adresse)
-			champ("mode", mode)
-			print l
-		}
-	' "$1"
-}
 
 # 1. Device
 connect_device
@@ -148,7 +105,6 @@ uptime=$(sed -n 's/^.* uptime is //p' version.txt | head -n1)
 modele=$(sed -n 's/^Model [Nn]umber *: *//p' version.txt | head -n1)
 serie=$(sed -n 's/^System [Ss]erial [Nn]umber *: *//p' version.txt | head -n1)
 [ -n "$serie" ] || serie=$(sed -n 's/^Processor board ID *//p' version.txt | head -n1)
-device_line version.txt
 ok 2 "$hote, ${logiciel:-version not found}"
 
 # 3. Hardware: « NAME: …, DESCR: … » then « PID: …, VID: …, SN: … ».
@@ -268,9 +224,6 @@ if read_out "show vlan brief" vlans.txt; then
 			print "@vlan id=" $1 " nom=" q(n)
 		}' vlans.txt
 fi
-awk -F'\t' '
-	function q(v) { gsub(/\\/, "\\\\", v); gsub(/"/, "\\\"", v); return "\"" v "\"" }
-	{ print "@voisin nom=" q($3) " modele=" q($5) " adresse=" q($6) " port_local=" q($2) " port_distant=" q($4) " protocole=" tolower($1) }' voisins.tsv
 ok 5 "$resume"
 
 # 6. Report

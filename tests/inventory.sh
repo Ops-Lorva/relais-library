@@ -164,7 +164,7 @@ Gi1/0/3   off    off        0.0     n/a                 n/a   30.0
 IOS
 }
 
-cas "lignes structurées pour le hub : équipement, interfaces, VLAN, voisins"
+cas "lignes structurées pour le hub : interfaces et VLAN, ni équipement ni voisins (ignorés depuis la 0.7)"
 systeme
 voisins
 ports
@@ -172,7 +172,7 @@ vlans_poe
 lancer $S RELAIS_PARAM_RAPPORT=true
 reussi
 lignes_valides
-ligne equipement serie=FOC0000X0AA nom=sw-coeur modele=C9300-48P version=17.09.04a plateforme=cat9k_iosxe mode=install adresse=198.51.100.2
+pas_de_ligne equipement
 ligne interface nom=Gi1/0/1 etat=connected mode=acces vlan=10 poe=auto description=poste-01
 ligne interface nom=Gi1/0/2 etat=notconnect mode=acces vlan=10 poe=auto
 ligne interface nom=Gi1/0/3 etat=err-disabled poe=off
@@ -182,9 +182,7 @@ ligne vlan id=10 nom=Bureaux
 ligne vlan id=20 'nom=Voix "IP"'
 ligne vlan id=1 nom=default
 [ "$(lignes_de vlan | wc -l)" -eq 3 ] || faute "3 VLAN attendus (sans 1002 à 1005)"
-ligne voisin nom=sw-etage1.example.net 'modele=cisco WS-C2960X-24PS-L' adresse=198.51.100.11 port_local=GigabitEthernet1/1/1 port_distant=GigabitEthernet1/0/52 protocole=cdp
-ligne voisin nom=ap-hall adresse=198.51.100.50 port_local=Gi1/0/12 port_distant=eth0 protocole=lldp
-[ "$(lignes_de voisin | wc -l)" -eq 3 ] || faute "3 voisins attendus"
+pas_de_ligne voisin
 # Les lignes ne vont pas dans le rapport.
 ! grep -q '^@' "$(rapport)" || faute "ligne structurée dans le rapport"
 
@@ -196,7 +194,8 @@ lancer $S RELAIS_CONNEXION=console:console1 RELAIS_ACCES_USER= RELAIS_ACCES_PASS
 reussi
 etapes_ok 6
 lignes_valides
-ligne equipement serie=FOC0000X0AA
+pas_de_ligne equipement
+ligne interface nom=Gi1/0/1
 pas_de_ligne alerte
 ! grep -q '^DEPOSER' "$FAUX_DIR/evenements" || faute "rapport déposé par une relecture"
 ! grep -q '^LOGIN' "$FAUX_DIR/evenements" || faute "authentification sans identifiant"

@@ -142,13 +142,12 @@ depose_type running "$r"
 depose_type startup "$s"
 ! grep -q '^TYPE .*-version\.txt$' "$FAUX_DIR/evenements" || faute "show version déposée comme configuration"
 
-cas "ligne @equipement pour le hub"
+cas "aucune ligne @equipement (ignorée par Relais depuis la 0.7)"
 equipement
 lancer $S
 reussi
 lignes_valides
-ligne equipement serie=FOC0000X0AA nom=sw-test modele=WS-C2960X-24PS-L 'version=15.2(7)E8' plateforme=c2960x \
-	'rommon=15.2(7r)E1' adresse=198.51.100.2 mode=bundle
+pas_de_ligne equipement
 
 cas "sans identifiant : console sans login"
 equipement

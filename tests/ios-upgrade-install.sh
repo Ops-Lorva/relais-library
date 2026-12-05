@@ -108,8 +108,7 @@ envoye "install add file flash:$IMG activate commit"
 avant "verify /md5 flash:$IMG $MD5" "install add file flash:$IMG activate commit"
 grep -Eq '^TYPE running sw-coeur-[0-9]{8}-[0-9]{4}-before-upgrade-running\.cfg$' "$FAUX_DIR/evenements" ||
 	faute "configuration non déposée comme running"
-ligne equipement serie=FOC0000X0AA mode=install plateforme=cat9k_iosxe version=17.09.04a
-ligne equipement serie=FOC0000X0AA version=17.09.05
+pas_de_ligne equipement
 pas_de_ligne alerte
 derniere_ligne "17.09.05"
 

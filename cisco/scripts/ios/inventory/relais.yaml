@@ -31,8 +31,9 @@ notes: >-
   brief on a router). Commands missing on the platform, or LLDP and CDP
   turned off, are written in the report. Unlike diagnostic, which shows the
   raw outputs, this script summarises them in tables. Also reads show vlan
-  brief and show power inline, and describes the device to the hub with
-  structured lines (@equipement, @interface, @vlan, @voisin). Role
-  inventaire: the hub launches it by itself without parameters, so without
-  a report, and without a credential: only a console or telnet line that
-  asks for no login; a login or enable password prompt fails at once.
+  brief and show power inline, and gives the interfaces and VLANs to the
+  hub as structured lines (@interface, @vlan), offered in the forms for
+  15 minutes. Role inventaire: the « Read » button of the forms launches it
+  without parameters, so without a report, and without a credential: only a
+  console or telnet line that asks for no login; a login or enable password
+  prompt fails at once.

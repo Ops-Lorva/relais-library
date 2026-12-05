@@ -7,7 +7,7 @@ parametres:
   - id: acces
     type: identifiant
     libelle: Device credential
-    aide: Empty = console or telnet line that asks for no login (as the automatic reads of the hub).
+    aide: Empty = console or telnet line that asks for no login.
 etapes:
   - Device reached
   - Running-config read
@@ -26,8 +26,8 @@ notes: >-
   output. Needs the privileged prompt (enable secret of the credential).
   Unlike backup-config, nothing goes through TFTP: works over the console
   without an IP address on the device. The running-config and the
-  startup-config are typed deposits (running, startup): the hub keeps them
-  in the configuration history of the device. Prints the @equipement line
-  read from show version. Role sauvegarde-config: without a credential, only
-  a console or telnet line that asks for no login; a login or enable
-  password prompt fails at once.
+  startup-config are typed deposits (running, startup): the hub files them
+  in the Configurations folder of the site. Role sauvegarde-config: the
+  « Save the configuration » panel of the Terminal tab launches it; without a
+  credential, only a console or telnet line that asks for no login; a login
+  or enable password prompt fails at once.

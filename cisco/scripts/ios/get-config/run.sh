@@ -1,9 +1,10 @@
 #!/bin/sh
 # Get the configuration (Cisco IOS / IOS-XE): running-config, startup-config
 # and show version, sent to the hub as files (relais_deposer; the two
-# configurations as typed deposits, kept in the history of the device).
-# Read-only. Role sauvegarde-config: also launched by the hub, without a
-# credential on a console that asks for no login.
+# configurations as typed deposits, filed as configurations of the site).
+# Read-only. Role sauvegarde-config: the « Save the configuration » panel of
+# the hub launches it; without a credential, only on a console or telnet
+# line that asks for no login.
 set -eu
 LC_ALL=C
 export LC_ALL
@@ -86,50 +87,6 @@ connect_device() {
 	esac
 }
 
-# device_line FILE : the @equipement line (structured line read by the hub)
-# from the show version in FILE: serial number, host name, model, version,
-# platform (prefix of the running image: c2960x, cat9k_iosxe), ROMMON,
-# address (SSH or telnet) and mode (install: packages.conf).
-device_line() {
-	case $RELAIS_CONNEXION in
-	ssh:* | telnet:*) _a=${RELAIS_CONNEXION#*:} ;;
-	*) _a= ;;
-	esac
-	awk -v adresse="$_a" '
-		function q(v) { gsub(/\\/, "\\\\", v); gsub(/"/, "\\\"", v); return "\"" v "\"" }
-		function champ(k, v) { if (v != "") l = l " " k "=" q(v) }
-		/ uptime is / && nom == "" { nom = $1 }
-		/^Cisco IOS XE Software, Version / && version == "" { version = $NF }
-		/^Cisco IOS Software/ {
-			if (version == "" && match($0, /Version [^ ,]+/)) version = substr($0, RSTART + 8, RLENGTH - 8)
-			if (match($0, /\([A-Z0-9_]+\), Version/)) logiciel = tolower(substr($0, RSTART + 1, RLENGTH - 11))
-		}
-		/^Model [Nn]umber *:/ { m = $0; sub(/^[^:]*: */, "", m); modele = m }
-		/^[Cc]isco [^ ]+ .*([Pp]rocessor|bytes of memory)/ && proc == "" { proc = $2 }
-		/^System [Ss]erial [Nn]umber *:/ { s = $0; sub(/^[^:]*: */, "", s); serie = s }
-		/^Processor board ID / && carte == "" { carte = $4 }
-		/^System image file is "/ { i = $0; sub(/^[^"]*"/, "", i); sub(/".*/, "", i); image = i }
-		/^Installation mode is INSTALL/ || /[ \t]INSTALL[ \t]*$/ { install = 1 }
-		/^BOOTLDR:/ && match($0, /Version [^ ,]+/) { rommon = substr($0, RSTART + 8, RLENGTH - 8) }
-		/^ROM: / && rom == "" && match($0, /[0-9]+\.[0-9]+[0-9A-Za-z.()]*/) { rom = substr($0, RSTART, RLENGTH) }
-		END {
-			if (image ~ /packages\.conf$/) install = 1
-			base = image; sub(/.*[:\/]/, "", base); sub(/[-.].*/, "", base)
-			plateforme = install ? logiciel : tolower(base)
-			mode = image == "" && !install ? "" : (install ? "install" : "bundle")
-			l = "@equipement"
-			champ("serie", serie != "" ? serie : carte)
-			champ("nom", nom)
-			champ("modele", modele != "" ? modele : proc)
-			champ("version", version)
-			champ("plateforme", plateforme)
-			champ("rommon", rommon != "" ? rommon : rom)
-			champ("adresse", adresse)
-			champ("mode", mode)
-			print l
-		}
-	' "$1"
-}
 
 # 1. Device
 connect_device
@@ -159,7 +116,6 @@ fi
 # 4. show version
 capture "show version" "$hote-$date-version.txt"
 version=$(grep -m1 'Version' "$hote-$date-version.txt" | sed -n 's/.*Version \([^ ,]*\).*/\1/p')
-device_line "$hote-$date-version.txt"
 ok 4 "${version:-version not found}"
 
 # 5. To the hub

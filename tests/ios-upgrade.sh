@@ -160,8 +160,7 @@ avant "write memory" "reload"
 grep -Eq '^TYPE running sw-accueil-[0-9]{8}-[0-9]{4}-before-upgrade-running\.cfg$' "$FAUX_DIR/evenements" ||
 	faute "configuration non déposée comme running"
 [ "$(grep -c '^CONNECT' "$FAUX_DIR/evenements")" -eq 2 ] || faute "reconnexion après le reload attendue"
-ligne equipement serie=FOC1234X567 'version=15.2(7)E8' plateforme=c2960x 'rommon=15.2(7r)E1' mode=bundle
-ligne equipement serie=FOC1234X567 'version=15.2(7)E9'
+pas_de_ligne equipement
 pas_de_ligne alerte
 derniere_ligne "15.2(7)E9"
 
@@ -373,7 +372,7 @@ echoue
 etape_ko 8
 lignes_valides
 ligne alerte niveau=critique
-ligne equipement serie=FOC1234X567
+pas_de_ligne equipement
 derniere_ligne "not back"
 
 cas "non-revenu : console, aucune invite dans le délai"

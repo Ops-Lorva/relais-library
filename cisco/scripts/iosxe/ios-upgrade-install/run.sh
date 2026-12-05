@@ -166,50 +166,6 @@ connect_device() {
 	esac
 }
 
-# device_line FILE : the @equipement line (structured line read by the hub)
-# from the show version in FILE: serial number, host name, model, version,
-# platform (prefix of the running image: c2960x, cat9k_iosxe), ROMMON,
-# address (SSH or telnet) and mode (install: packages.conf).
-device_line() {
-	case $RELAIS_CONNEXION in
-	ssh:* | telnet:*) _a=${RELAIS_CONNEXION#*:} ;;
-	*) _a= ;;
-	esac
-	awk -v adresse="$_a" '
-		function q(v) { gsub(/\\/, "\\\\", v); gsub(/"/, "\\\"", v); return "\"" v "\"" }
-		function champ(k, v) { if (v != "") l = l " " k "=" q(v) }
-		/ uptime is / && nom == "" { nom = $1 }
-		/^Cisco IOS XE Software, Version / && version == "" { version = $NF }
-		/^Cisco IOS Software/ {
-			if (version == "" && match($0, /Version [^ ,]+/)) version = substr($0, RSTART + 8, RLENGTH - 8)
-			if (match($0, /\([A-Z0-9_]+\), Version/)) logiciel = tolower(substr($0, RSTART + 1, RLENGTH - 11))
-		}
-		/^Model [Nn]umber *:/ { m = $0; sub(/^[^:]*: */, "", m); modele = m }
-		/^[Cc]isco [^ ]+ .*([Pp]rocessor|bytes of memory)/ && proc == "" { proc = $2 }
-		/^System [Ss]erial [Nn]umber *:/ { s = $0; sub(/^[^:]*: */, "", s); serie = s }
-		/^Processor board ID / && carte == "" { carte = $4 }
-		/^System image file is "/ { i = $0; sub(/^[^"]*"/, "", i); sub(/".*/, "", i); image = i }
-		/^Installation mode is INSTALL/ || /[ \t]INSTALL[ \t]*$/ { install = 1 }
-		/^BOOTLDR:/ && match($0, /Version [^ ,]+/) { rommon = substr($0, RSTART + 8, RLENGTH - 8) }
-		/^ROM: / && rom == "" && match($0, /[0-9]+\.[0-9]+[0-9A-Za-z.()]*/) { rom = substr($0, RSTART, RLENGTH) }
-		END {
-			if (image ~ /packages\.conf$/) install = 1
-			base = image; sub(/.*[:\/]/, "", base); sub(/[-.].*/, "", base)
-			plateforme = install ? logiciel : tolower(base)
-			mode = image == "" && !install ? "" : (install ? "install" : "bundle")
-			l = "@equipement"
-			champ("serie", serie != "" ? serie : carte)
-			champ("nom", nom)
-			champ("modele", modele != "" ? modele : proc)
-			champ("version", version)
-			champ("plateforme", plateforme)
-			champ("rommon", rommon != "" ? rommon : rom)
-			champ("adresse", adresse)
-			champ("mode", mode)
-			print l
-		}
-	' "$1"
-}
 
 # version_ge A B : version A is at least B. The numbers are compared in
 # order (« 17.6.1r » → 17 6 1), a bracketed tail (« [FC2] ») ignored.
@@ -302,7 +258,6 @@ ok 1 "$image, version $cible"
 connect_device
 cmd "terminal length 0" >/dev/null
 cmd "show version" >version.txt
-device_line version.txt
 actuelle=$(sed -n 's/^System image file is "\([^"]*\)".*/\1/p' version.txt | head -n1)
 case $actuelle in
 *packages.conf) ;;
@@ -461,7 +416,6 @@ ok 7
 
 # 8. Version
 cmd "show version" >retour.txt
-device_line retour.txt
 apres=$(xe_version retour.txt)
 [ "$apres" = "$cible" ] || fail "device back on ${apres:-an unreadable version}, $cible expected: check show install summary"
 ok 8 "back on $cible"
