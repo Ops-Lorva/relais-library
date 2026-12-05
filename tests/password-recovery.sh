@@ -127,6 +127,32 @@ envoye "copy flash:config.text system:running-config"
 avant "rename flash:config.text.old flash:config.text" "copy flash:config.text system:running-config"
 pas_envoye "copy startup-config running-config"
 
+cas "commande ROMMON sans réponse : l'équipement redémarre, jamais laissé en ROMMON"
+scenario <<'IOS'
+>>> <BREAK>
+@invite rommon 1 >
+>>> confreg 0x2142
+@invite
+IOS
+lancer $S $P RELAIS_PARAM_PLATEFORME=routeur
+echoue
+etape_ko 3
+avant "confreg 0x2142" "reset"
+
+cas "Catalyst classique : renommage refusé, boot relancé"
+scenario <<'IOS'
+>>> 
+@invite switch:
+>>> flash_init
+@invite switch:
+>>> rename flash:config\.text flash:config\.text\.old
+@invite
+IOS
+lancer $S $P RELAIS_PARAM_PLATEFORME=catalyst-classique
+echoue
+etape_ko 3
+avant "rename flash:config.text flash:config.text.old" "boot"
+
 cas "ROMMON jamais atteint"
 lancer $S $P RELAIS_PARAM_PLATEFORME=routeur
 echoue

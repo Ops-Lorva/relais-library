@@ -9,7 +9,21 @@ exec 3>&1
 
 current=1
 ok() { echo "@etape $1 ok ${2:-}" >&3; current=$(($1 + 1)); }
-fail() { echo "@etape $current ko $*" >&3; echo "$*" >&2; exit 1; }
+# quitter_rommon : the command that leaves ROMMON or the switch: prompt
+# (reset, boot), set while the device sits there; a failure sends it first,
+# so that the device is never left in ROMMON.
+quitter_rommon=
+fail() {
+	if [ -n "$quitter_rommon" ]; then
+		_q=$quitter_rommon
+		quitter_rommon=
+		relais_envoyer "$_q" || true
+		echo "the device was told to « $_q » to leave ROMMON: check it on the console" >&2
+	fi
+	echo "@etape $current ko $*" >&3
+	echo "$*" >&2
+	exit 1
+}
 is_true() { case ${1:-} in true | 1 | oui | yes | on) return 0 ;; *) return 1 ;; esac; }
 
 # safe_text NAME VALUE MAX [SET] : returns VALUE if it is at most MAX
@@ -177,21 +191,25 @@ while :; do
 	[ "$i" -lt "$essais" ] || fail "ROMMON or switch: prompt never reached: run again following the instructions"
 	sleep "${RECUP_PAUSE:-1}"
 done
+if [ "$plateforme" = routeur ]; then quitter_rommon=reset; else quitter_rommon=boot; fi
 ok 2
 
 # 3. Boot without the config
 case $plateforme in
 routeur)
 	rommon "confreg 0x2142"
+	quitter_rommon=
 	relais_envoyer "reset"
 	;;
 catalyst-9000)
 	rommon "SWITCH_IGNORE_STARTUP_CFG=1"
+	quitter_rommon=
 	relais_envoyer "boot"
 	;;
 catalyst-classique)
 	rommon "flash_init"
 	rommon "rename flash:config.text flash:config.text.old"
+	quitter_rommon=
 	relais_envoyer "boot"
 	;;
 esac
