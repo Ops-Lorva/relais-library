@@ -42,7 +42,7 @@ echoue
 pas_envoye "shutdown"
 
 cas "récupération automatique"
-lancer $S RELAIS_PARAM_ACTION=recuperation_auto "RELAIS_PARAM_CAUSES=bpduguard,psecure-violation" RELAIS_PARAM_INTERVALLE=600
+lancer $S RELAIS_PARAM_ACTION=recuperation_auto "RELAIS_PARAM_CAUSES=bpduguard psecure-violation" RELAIS_PARAM_INTERVALLE=600
 reussi
 envoye "errdisable recovery cause bpduguard"
 envoye "errdisable recovery cause psecure-violation"

@@ -24,7 +24,7 @@ cas "deux ports, voix, portfast et bpduguard"
 vlans
 mode Gi1/0/1 "static access"
 mode Gi1/0/2 "dynamic auto"
-lancer $S "RELAIS_PARAM_PORTS=Gi1/0/1,Gi1/0/2" RELAIS_PARAM_VLAN=10 RELAIS_PARAM_VLAN_VOIX=20 RELAIS_PARAM_DESCRIPTION=poste RELAIS_PARAM_PORTFAST=true RELAIS_PARAM_BPDUGUARD=true
+lancer $S "RELAIS_PARAM_PORTS=Gi1/0/1 Gi1/0/2" RELAIS_PARAM_VLAN=10 RELAIS_PARAM_VLAN_VOIX=20 RELAIS_PARAM_DESCRIPTION=poste RELAIS_PARAM_PORTFAST=true RELAIS_PARAM_BPDUGUARD=true
 reussi
 etapes_ok 4
 envoye "interface Gi1/0/1"

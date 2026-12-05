@@ -19,7 +19,7 @@ scenario <<'IOS'
                        ^
 % Invalid input detected at '^' marker.
 IOS
-lancer $S RELAIS_PARAM_VLAN=30 RELAIS_PARAM_NOM_VLAN=VOIX "RELAIS_PARAM_TRUNKS=Gi1/0/49,Gi1/0/50" RELAIS_PARAM_VLAN_NATIF=999
+lancer $S RELAIS_PARAM_VLAN=30 RELAIS_PARAM_NOM_VLAN=VOIX "RELAIS_PARAM_TRUNKS=Gi1/0/49 Gi1/0/50" RELAIS_PARAM_VLAN_NATIF=999
 reussi
 etapes_ok 4
 envoye "vlan 30"

@@ -3,7 +3,7 @@
 S=cisco/scripts/ios/dhcp-snooping
 
 cas "activation : confiance avant l'activation globale"
-lancer $S RELAIS_PARAM_VLANS=10,20 "RELAIS_PARAM_CONFIANCE=Gi1/0/49,Gi1/0/50" RELAIS_PARAM_CONFIRMER=true
+lancer $S RELAIS_PARAM_VLANS=10,20 "RELAIS_PARAM_CONFIANCE=Gi1/0/49 Gi1/0/50" RELAIS_PARAM_CONFIRMER=true
 reussi
 etapes_ok 4
 envoye "interface Gi1/0/49"

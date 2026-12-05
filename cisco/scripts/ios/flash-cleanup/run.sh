@@ -102,10 +102,11 @@ dialog() {
 	printf '%s' "$_tout"
 }
 
-# ports LIST : comma-separated values, one per line, checked.
+# ports LIST : values separated by spaces (several choices, as Relais
+# passes them) or commas, one per line, checked.
 ports() {
-	case $1 in *[!A-Za-z0-9/.:,-]*) fail "invalid port list" ;; esac
-	printf '%s\n' "$1" | tr ',' '\n' | while read -r _p; do
+	case $1 in *[!A-Za-z0-9/.:,\ -]*) fail "invalid port list" ;; esac
+	printf '%s\n' "$1" | tr ', ' '\n\n' | while read -r _p; do
 		[ -n "$_p" ] || continue
 		case $_p in *[!A-Za-z0-9/.:-]*) fail "invalid port name" ;; esac
 		[ "${#_p}" -le 48 ] || fail "port name too long"

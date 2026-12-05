@@ -19,7 +19,7 @@ Interface  Admin  Oper       Power   Device              Class Max
 ---------  ------ ---------- ------- ------------------- ----- ----
 Gi1/0/5    static on         15.4    IP Phone 8845       4     15.4
 IOS
-lancer $S RELAIS_PARAM_PORTS=Gi1/0/5,Gi1/0/6 RELAIS_PARAM_ATTENTE=0
+lancer $S "RELAIS_PARAM_PORTS=Gi1/0/5 Gi1/0/6" RELAIS_PARAM_ATTENTE=0
 reussi
 etapes_ok 4
 envoye "power inline never"
